@@ -1,0 +1,153 @@
+version: '3'
+
+vars:
+  # name
+  GO_MODULE: computer-assembly-service
+
+  # dir
+  BIN_DIR: '{{.ROOT_DIR}}/bin'
+  MAIN_FILE_DIR: '{{.ROOT_DIR}}/cmd'
+  GOLANGCI_LINT_CACHE:
+    sh: echo "${HOME}/.cache/golangci-lint"
+
+  # file
+  GO_FILES:
+    sh: find . -type f -name '*.go' -not -path "./vendor/*" -not -name "*.gen.go" | tr "\n" " "
+
+  # version
+  GOLANGCI_LINT_VERSION: v2.9.0
+
+tasks:
+  default:
+    desc: 'Запуск всех основных задач (tidy, fmt, lint, tests, build)'
+    cmds:
+      - task: tidy
+      - task: fmt
+      - task: lint
+      - task: tests
+      - task: build
+
+  tidy:
+    desc: 'Очистка и обновление go.mod, синхронизация vendor'
+    cmds:
+      - echo "- Tidy"
+      - task: tidy:shared
+      - task: tidy:order
+      - task: tidy:payment
+      - task: tidy:component
+      - task: vendor
+
+  tidy:shared:
+    dir: shared
+    cmds:
+      - echo "- Tidy Shared"
+      - go mod tidy
+
+  tidy:order:
+    dir: order
+    cmds:
+      - echo "- Tidy Order"
+      - go mod tidy
+
+  tidy:payment:
+    dir: payment
+    cmds:
+      - echo "- Tidy Payment"
+      - go mod tidy
+
+  tidy:component:
+    dir: component
+    cmds:
+      - echo "- Tidy Component"
+      - go mod tidy
+
+  vendor:
+    desc: 'Синхронизация директорию vendor с go.mod фалами каждого сервиса'
+    cmds:
+      - echo "- Vendor"
+      - go work vendor
+
+  fmt:
+    desc: 'Форматирует код с помощью gofumpt и gci'
+    dir: component
+    cmds:
+      - echo "- Format"
+      - task: tools:run
+        vars:
+          {
+            CLI_ARGS: 'sh -c ''gofumpt -w {{.GO_FILES}} && gci write --skip-generated -s standard -s default -s "prefix({{.GO_MODULE}})" {{.GO_FILES}}''',
+          }
+
+  lint:
+    desc: 'Запускает golangci-lint для всех модулей'
+    cmds:
+      - task: lint:component
+      # - task: lint:order
+      # - task: lint:payment
+      # - task: lint:shared
+
+  lint:component:
+    dir: component
+    cmds:
+      - echo "- Lint component"
+      - mkdir -p {{.GOLANGCI_LINT_CACHE}}
+      - task: tools:run
+        vars:
+          {
+            CLI_ARGS: 'golangci-lint run -v --fix --timeout=5m ./component/...',
+          }
+
+  tests:
+    desc: 'Запускает все тесты с детектором гонок'
+    cmds:
+      - echo "- Tests"
+      - go test -race ./...
+
+  build:
+    desc: 'Собирает бинарный файл приложения'
+    cmds:
+      - echo "- Build"
+      - go build -o ./bin/support-chat-service./cmd/support-chat-service
+
+  generate:
+    desc: 'Запустить go generate для генерации кода (моки, прото и т.д.)'
+    cmds:
+      - echo "Run go generate..."
+      - go generate ./...
+      # Дописать необходимые
+
+  tools:run:
+    desc: '(Вспомогательная) Запускает Docker-образ для инструмента'
+    vars:
+      WORKDIR: '/app'
+    cmds:
+      - >
+        docker run --rm
+        -v "$(pwd):/app"
+        -w {{.WORKDIR}}
+        -v "{{.GOLANGCI_LINT_CACHE}}:/root/.cache"
+        kst-tools:latest
+        {{.CLI_ARGS}}
+
+  tools:docker:
+    desc: 'Сборка Docker-образа с инструментами по файлу tools.Dockerfile'
+    cmds:
+      - echo "Build docker image 'kst-tools'"
+      - docker build -t kst-tools:latest -f tools.Dockerfile .
+
+  swagger:generate:
+    desc: 'Генерация OpenAPI спецификации (swagger.json) с помощью swag'
+    cmds:
+      - echo "- Generate OpenAPI spec"
+      - task: tools:run
+        vars: { CLI_ARGS: "sh -c 'swag init -g cmd/main.go --pd'" }
+
+  proto:gen-component:
+    desc: 'Генерацию go файлов по proto для сервиса компонент'
+    cmds:
+      - echo "- Generate go code from proto file for service component"
+      - task: tools:run
+        vars:
+          {
+            CLI_ARGS: 'protoc --experimental_allow_proto3_optional --proto_path=shared/proto/component/v1 --go_out=shared/pkg/proto/component --go_opt=paths=source_relative --go-grpc_out=shared/pkg/proto/component --go-grpc_opt=paths=source_relative  component.proto',
+          }

@@ -1,0 +1,101 @@
+version: '3'
+
+vars:
+  # name
+  GO_MODULE: github.com/azoma13/computer-assembly-service/component # Заменить
+
+  # dir
+  BIN_DIR: '{{.ROOT_DIR}}/bin'
+  MAIN_FILE_DIR: '{{.ROOT_DIR}}/cmd'
+  GOLANGCI_LINT_CACHE:
+    sh: echo "${HOME}/.cache/golangci-lint"
+
+  # file
+  GO_FILES:
+    sh: find . -type f -name '*.go' -not -path "./vendor/*" -not -name "*.gen.go" | tr "\n" " "
+
+  # version
+  GOLANGCI_LINT_VERSION: v2.9.0
+
+tasks:
+  default:
+    desc: 'Запуск всех основных задач (tidy, fmt, lint, tests, build)'
+    cmds:
+      - task: tidy
+      - task: fmt
+      - task: lint
+      - task: tests
+      - task: build
+
+  tidy:
+    desc: 'Очистка и обновление go.mod, синхронизация vendor'
+    cmds:
+      - echo "- Tidy"
+      - go mod tidy
+      - task: vendor
+
+  vendor:
+    desc: 'Синхронизация директорию vendor с go.mod'
+    cmds:
+      - echo "- Vendor"
+      - go mod vendor
+
+  fmt:
+    desc: 'Форматирует код с помощью gofumpt и gci'
+    cmds:
+      - echo "- Format"
+      - task: tools:run
+        vars:
+          {
+            CLI_ARGS: 'sh -c ''gofumpt -w {{.GO_FILES}} && gci write --skip-generated -s standard -s default -s "prefix({{.GO_MODULE}})" {{.GO_FILES}}''',
+          }
+
+  lint:
+    desc: 'Запускает golangci-lint с автоматическим исправлением'
+    cmds:
+      - echo "- Lint"
+      - mkdir -p {{.GOLANGCI_LINT_CACHE}}
+      - task: tools:run
+        vars: { CLI_ARGS: 'golangci-lint run -v --fix --timeout=5m ./...' }
+
+  tests:
+    desc: 'Запускает все тесты с детектором гонок'
+    cmds:
+      - echo "- Tests"
+      - go test -race ./...
+
+  build:
+    desc: 'Собирает бинарный файл приложения'
+    cmds:
+      - echo "- Build"
+      - go build -o ./bin/support-chat-service./cmd/support-chat-service
+
+  generate:
+    desc: 'Запустить go generate для генерации кода (моки, прото и т.д.)'
+    cmds:
+      - echo "Run go generate..."
+      - go generate ./...
+      # Дописать необходимые
+
+  tools:run:
+    desc: '(Вспомогательная) Запускает Docker-образа для инструмента'
+    cmds:
+      - >
+        docker run --rm
+        -v "$(pwd):/app" -w /app
+        -v "{{.GOLANGCI_LINT_CACHE}}:/root/.cache"
+        kst-tools:latest
+        {{.CLI_ARGS}}
+
+  tools:docker:
+    desc: 'Сборка Docker-образа с инструментами по файлу tools.Dockerfile'
+    cmds:
+      - echo "Build docker image 'kst-tools'"
+      - docker build -t kst-tools:latest -f tools.Dockerfile .
+
+  swagger:generate:
+    desc: 'Генерация OpenAPI спецификации (swagger.json) с помощью swag'
+    cmds:
+      - echo "- Generate OpenAPI spec"
+      - task: tools:run
+        vars: { CLI_ARGS: "sh -c 'swag init -g cmd/main.go --pd'" }

@@ -1,0 +1,118 @@
+syntax = "proto3";
+
+package component.v1;
+
+import "google/protobuf/timestamp.proto";
+import "google/protobuf/empty.proto";
+
+option go_package = "github.com/azoma13/computer-assembly-service/shared/proto/component/v1;componentV1";
+
+service Components {
+  rpc Create(CreateRequest) returns (CreateResponse);
+  rpc ByID(ByIDRequest) returns (ByIDResponse);
+  rpc Delete(DeleteRequest) returns (google.protobuf.Empty);
+  rpc List(ListRequest) returns (ListResponse);
+}
+
+// CreateRequest предоставляет запрос на создание компонента.
+message CreateRequest {
+  Component component = 1;
+}
+
+// ByIDResponse предоставляет ответ на создание компонента.
+message CreateResponse {
+  string uuid = 1;
+}
+
+// ByIDRequest предоставляет запрос на получение компонента по UUID.
+message ByIDRequest {
+  string uuid = 1;
+}
+
+// ByIDResponse предоставляет ответ на получение компонента по UUID.
+message ByIDResponse {
+  Component component = 1;
+}
+
+// DeleteRequest предоставляет запрос на удаление компонента по UUID.
+message DeleteRequest {
+  string uuid = 1;
+}
+
+// ListRequest представляет запрос на получение списка компонентов по фильтрам.
+message ListRequest {
+  optional FilterComponents filter = 1;
+}
+
+// ListResponse представляет ответ на получение списка компонентов по фильтрам.
+message ListResponse {
+  repeated Component components = 1;
+}
+
+// FilterComponents возможные фильтры для получения списка компонентов.
+message FilterComponents {
+  repeated string uuids = 1;
+  repeated string names = 2;
+  double min_price = 3;
+  double max_price = 4;
+  int64 quantity_stock = 5;
+  repeated Category categories = 6;
+  repeated string manufacturer_countries = 7;
+  repeated string tags = 8;
+}
+
+// Component это структура описание компонента.
+message Component {
+    string uuid = 1;
+    string name = 2;
+    string description = 3;
+    double price = 4;
+    int64 quantity_stock = 5;
+    Category category = 6;
+    Dimensions dimensions = 7;
+    Manufacturer manufacturer = 8;
+    repeated string tags = 9;
+    map<string, Value> metadata = 10;
+    google.protobuf.Timestamp updated_at = 11;
+    google.protobuf.Timestamp created_at = 12;
+}
+
+// Category - enum возможных категорий компонента.
+enum Category {
+    CATEGORY_UNSPECIFIED = 0;
+    CATEGORY_MOTHERBOARD = 1;
+    CATEGORY_CPU = 2;
+    CATEGORY_CPU_COOLER = 3;
+    CATEGORY_PSU = 4;
+    CATEGORY_SSD = 5;
+    CATEGORY_HHD = 6;
+    CATEGORY_RAM = 7;
+    CATEGORY_VIDEO_CARD = 8;
+    CATEGORY_CASE = 9;
+    reserved 10 to 32;
+}
+
+// Dimensions - размеры деталей.
+message Dimensions {
+    double length = 1;
+    double width = 2;
+    double height = 3;
+    double weight = 4;
+}
+
+// Manufacturer - информация о производителе.
+message Manufacturer {
+    string name = 1;
+    string country = 2;
+    string website = 3;
+}
+
+// Value - мета информация.
+message Value {
+  oneof kind {
+    string string_value = 1;
+    int64 int64_value = 2;
+    double double_value = 3;
+    bool bool_value = 4;
+  }
+}
