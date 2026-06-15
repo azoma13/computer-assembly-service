@@ -9,6 +9,7 @@ import (
 
 	"github.com/azoma13/computer-assembly-service/component/internal/config"
 	v1 "github.com/azoma13/computer-assembly-service/component/internal/transport/grpc/v1/component"
+	"github.com/azoma13/computer-assembly-service/component/internal/usecase"
 	grpcserver "github.com/azoma13/computer-assembly-service/shared/grpcServer"
 	"github.com/azoma13/computer-assembly-service/shared/mongodb"
 	"github.com/azoma13/computer-assembly-service/shared/zeroLogger"
@@ -39,10 +40,14 @@ func Run(configPath string) {
 	logger.Info().Msg("Initializing repositories...")
 
 	logger.Info().Msg("Initializing usecases...")
+	deps := usecase.DependenciesUseCase{
+		Logger: logger,
+	}
+	uc := usecase.NewUseCases(deps)
 
 	logger.Info().Msg("Start grpc server...")
 	srv := grpc.NewServer()
-	v1.RegisterComponent(srv)
+	v1.RegisterComponent(srv, uc.Component)
 
 	grpcSrv, err := grpcserver.New(srv, grpcserver.Port(cfg.GRPC.Port))
 	if err != nil {

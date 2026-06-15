@@ -8,10 +8,11 @@ import "google/protobuf/empty.proto";
 option go_package = "github.com/azoma13/computer-assembly-service/shared/proto/component/v1;componentV1";
 
 service Components {
-  rpc Create(CreateRequest) returns (CreateResponse);
   rpc ByID(ByIDRequest) returns (ByIDResponse);
+  rpc Create(CreateRequest) returns (CreateResponse);
   rpc Delete(DeleteRequest) returns (google.protobuf.Empty);
   rpc List(ListRequest) returns (ListResponse);
+  rpc Update(UpdateRequest) returns (google.protobuf.Empty);
 }
 
 // CreateRequest предоставляет запрос на создание компонента.
@@ -47,6 +48,12 @@ message ListRequest {
 // ListResponse представляет ответ на получение списка компонентов по фильтрам.
 message ListResponse {
   repeated Component components = 1;
+}
+
+// UpdateRequest предоставляет запрос на обновление существующего компонента.
+message UpdateRequest {
+  string uuid = 1;
+  Component component = 2;
 }
 
 // FilterComponents возможные фильтры для получения списка компонентов.
