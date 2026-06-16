@@ -1,6 +1,7 @@
 package app
 
 import (
+	"context"
 	"fmt"
 	"log"
 	"os"
@@ -8,10 +9,11 @@ import (
 	"syscall"
 
 	"github.com/azoma13/computer-assembly-service/component/internal/config"
+	"github.com/azoma13/computer-assembly-service/component/internal/infrastructure/mongodb"
 	v1 "github.com/azoma13/computer-assembly-service/component/internal/transport/grpc/v1/component"
 	"github.com/azoma13/computer-assembly-service/component/internal/usecase"
 	grpcserver "github.com/azoma13/computer-assembly-service/shared/grpcServer"
-	"github.com/azoma13/computer-assembly-service/shared/mongodb"
+	mongodbPkg "github.com/azoma13/computer-assembly-service/shared/mongodb"
 	"github.com/azoma13/computer-assembly-service/shared/zeroLogger"
 	"google.golang.org/grpc"
 )
@@ -32,22 +34,28 @@ func Run(configPath string) {
 	logger.Info().Msg("Starting component service")
 
 	logger.Info().Msg("Initializing mongodb...")
-	_, err = mongodb.New(logger, mongodb.URI(cfg.URI), mongodb.MaxPoolSize(cfg.MaxPollSize))
+	mg, err := mongodbPkg.New(logger, mongodbPkg.URI(cfg.URI), mongodbPkg.MaxPoolSize(cfg.MaxPollSize))
 	if err != nil {
 		logger.Fatal().Str("error", err.Error()).Msg("failed connect to mongodb")
 	}
+	defer func() {
+		if err := mg.Disconnect(context.Background()); err != nil {
+			logger.Error().Str("error", err.Error()).Msg("failed disconnect to mongodb")
+		}
+	}()
 
 	logger.Info().Msg("Initializing repositories...")
+	repo, err := mongodb.NewRepository(mg.Client(), cfg.Mongo.DB)
+	if err != nil {
+		logger.Fatal().Str("error", err.Error()).Msg("failed to create new repository mongodb")
+	}
 
 	logger.Info().Msg("Initializing usecases...")
-	deps := usecase.DependenciesUseCase{
-		Logger: logger,
-	}
-	uc := usecase.NewUseCases(deps)
+	uc := usecase.NewUseCase(repo, logger)
 
 	logger.Info().Msg("Start grpc server...")
 	srv := grpc.NewServer()
-	v1.RegisterComponent(srv, uc.Component)
+	v1.RegisterComponent(srv, uc)
 
 	grpcSrv, err := grpcserver.New(srv, grpcserver.Port(cfg.GRPC.Port))
 	if err != nil {

@@ -1,19 +1,16 @@
 package component
 
-import "github.com/rs/zerolog"
+import (
+	componentDomain "github.com/azoma13/computer-assembly-service/component/internal/domain/component"
+	"github.com/rs/zerolog"
+)
 
-type ComponentUseCases struct {
-	ByID *ByIDUseCase
-	Create *CreateUseCase 
-	Delete *DeleteUseCase
-	List *ListUseCase
+type ComponentUseCase struct {
+	Create *CreateUseCase
 }
 
-func NewComponentUseCases(logger *zerolog.Logger) *ComponentUseCases {
-	return &ComponentUseCases{
-		ByID: NewByIDUseCase(logger),
-		Create: NewCreateUseCase(logger),
-		Delete: NewDeleteUseCase(logger),
-		List: NewListUseCase(logger),
+func NewComponentUseCase(componentRepo componentDomain.ComponentRepository, logger *zerolog.Logger) *ComponentUseCase {
+	return &ComponentUseCase{
+		Create: NewCreateUseCase(componentRepo, logger),
 	}
 }

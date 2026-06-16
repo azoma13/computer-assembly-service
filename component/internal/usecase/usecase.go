@@ -1,20 +1,17 @@
 package usecase
 
 import (
+	"github.com/azoma13/computer-assembly-service/component/internal/infrastructure/mongodb"
 	"github.com/azoma13/computer-assembly-service/component/internal/usecase/component"
 	"github.com/rs/zerolog"
 )
 
-type DependenciesUseCase struct {
-	Logger *zerolog.Logger
+type UseCase struct {
+	Component *component.ComponentUseCase
 }
 
-type UseCases struct {
-	Component *component.ComponentUseCases
-}
-
-func NewUseCases(deps DependenciesUseCase) *UseCases {
-	return &UseCases{
-		Component: component.NewComponentUseCases(deps.Logger),
+func NewUseCase(repo *mongodb.Repository, logger *zerolog.Logger) *UseCase {
+	return &UseCase{
+		Component: component.NewComponentUseCase(repo.Component, logger),
 	}
 }

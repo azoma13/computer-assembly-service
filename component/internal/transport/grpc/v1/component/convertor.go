@@ -4,107 +4,236 @@ import (
 	"time"
 
 	componentDomain "github.com/azoma13/computer-assembly-service/component/internal/domain/component"
-	"github.com/azoma13/computer-assembly-service/component/internal/utils/value"
 	componentV1 "github.com/azoma13/computer-assembly-service/shared/pkg/proto/component"
-
 	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
-// ComponentModelToProto конвертирует доменную модель в protobuf.
-func ComponentModelToProto(comp *componentDomain.Component) *componentV1.Component {
-    if comp == nil {
-        return nil
-    }
+func ComponentToProto(component componentDomain.Component) *componentV1.Component {
+	var updatedAt *timestamppb.Timestamp
+	if component.UpdatedAt != nil {
+		updatedAt = timestamppb.New(*component.UpdatedAt)
+	}
 
-    category := componentV1.Category(comp.Category)
-
-    dims := &componentV1.Dimensions{
-        Length: comp.Dimensions.Length,
-        Width:  comp.Dimensions.Width,
-        Height: comp.Dimensions.Height,
-        Weight: comp.Dimensions.Weight,
-    }
-
-    manuf := &componentV1.Manufacturer{
-        Name:    comp.Manufacturer.Name,
-        Country: comp.Manufacturer.Country,
-        Website: comp.Manufacturer.Website,
-    }
-
-    metadata := make(map[string]*componentV1.Value)
-    for key, val := range comp.Metadata {
-        metadata[key] = value.ValueToProto(val)
-    }
-
-    return &componentV1.Component{
-        Uuid:          comp.UUID,
-        Name:          comp.Name,
-        Description:   comp.Description,
-        Price:         comp.Price,
-        QuantityStock: comp.QuantityStock,
-        Category:      category,
-        Dimensions:    dims,
-        Manufacturer:  manuf,
-        Tags:          comp.Tags,
-        Metadata:      metadata,
-        UpdatedAt:     timestamppb.New(comp.UpdatedAt),
-        CreatedAt:     timestamppb.New(comp.CreatedAt),
-    }
+	return &componentV1.Component{
+		Uuid:          component.UUID,
+		Name:          component.Name,
+		Description:   component.Description,
+		Price:         component.Price,
+		QuantityStock: component.QuantityStock,
+		Metadata:      metadataToProto(component.Metadata),
+		Category:      CategoryToProto(component.Category),
+		Manufacturer:  manufacturerToProto(component.Manufacturer),
+		CreatedAt:     timestamppb.New(component.CreatedAt),
+		UpdatedAt:     updatedAt,
+	}
 }
 
-// ComponentProtoToModel конвертирует protobuf в доменную модель.
-func ComponentProtoToModel(pb *componentV1.Component) *componentDomain.Component {
-    if pb == nil {
-        return nil
-    }
+func CategoryToProto(category componentDomain.Category) componentV1.Category {
+	switch category {
+	case componentDomain.CategoryMotherboard:
+		return componentV1.Category_CATEGORY_MOTHERBOARD
+	case componentDomain.CategoryCPU:
+		return componentV1.Category_CATEGORY_CPU
+	case componentDomain.CategoryCPUCooler:
+		return componentV1.Category_CATEGORY_CPU_COOLER
+	case componentDomain.CategoryPSU:
+		return componentV1.Category_CATEGORY_PSU
+	case componentDomain.CategorySSD:
+		return componentV1.Category_CATEGORY_SSD
+	case componentDomain.CategoryHHD:
+		return componentV1.Category_CATEGORY_HHD
+	case componentDomain.CategoryRAM:
+		return componentV1.Category_CATEGORY_RAM
+	case componentDomain.CategoryVideoCard:
+		return componentV1.Category_CATEGORY_VIDEO_CARD
+	case componentDomain.CategoryCase:
+		return componentV1.Category_CATEGORY_CASE
+	default:
+		return componentV1.Category_CATEGORY_UNSPECIFIED
+	}
+}
 
-    category := componentDomain.Category(pb.Category)
+func manufacturerToProto(m componentDomain.Manufacturer) *componentV1.Manufacturer {
+	return &componentV1.Manufacturer{
+		Name:    m.Name,
+		Country: m.Country,
+		Website: m.Website,
+	}
+}
 
-    dims := componentDomain.Dimensions{}
-    if pb.Dimensions != nil {
-        dims = componentDomain.Dimensions{
-            Length: pb.Dimensions.Length,
-            Width:  pb.Dimensions.Width,
-            Height: pb.Dimensions.Height,
-            Weight: pb.Dimensions.Weight,
-        }
-    }
+func metadataToProto(meta map[string]componentDomain.Metadata) map[string]*componentV1.Value {
+	result := make(map[string]*componentV1.Value)
+	for k, v := range meta {
+		switch {
+		case v.StringValue != nil:
+			result[k] = &componentV1.Value{
+				Kind: &componentV1.Value_StringValue{StringValue: *v.StringValue},
+			}
+		case v.Int64Value != nil:
+			result[k] = &componentV1.Value{
+				Kind: &componentV1.Value_Int64Value{Int64Value: *v.Int64Value},
+			}
+		case v.DoubleValue != nil:
+			result[k] = &componentV1.Value{
+				Kind: &componentV1.Value_DoubleValue{DoubleValue: *v.DoubleValue},
+			}
+		case v.BoolValue != nil:
+			result[k] = &componentV1.Value{
+				Kind: &componentV1.Value_BoolValue{BoolValue: *v.BoolValue},
+			}
+		default:
+			result[k] = &componentV1.Value{}
+		}
+	}
+	return result
+}
 
-    manuf := componentDomain.Manufacturer{}
-    if pb.Manufacturer != nil {
-        manuf = componentDomain.Manufacturer{
-            Name:    pb.Manufacturer.Name,
-            Country: pb.Manufacturer.Country,
-            Website: pb.Manufacturer.Website,
-        }
-    }
+func ComponentsFilterToModel(filter *componentV1.FilterComponents) componentDomain.FilterComponents {
+	if filter == nil {
+		return componentDomain.FilterComponents{}
+	}
 
-    metadata := make(map[string]componentDomain.Value)
-    for key, val := range pb.Metadata {
-        metadata[key] = value.ValueFromProto(val)
-    }
+	partsUUIDs := make([]string, 0, len(filter.Uuids))
+	if len(filter.Uuids) > 0 {
+		partsUUIDs = filter.Uuids
+	}
 
-    updatedAt := time.Time{}
-    if pb.UpdatedAt != nil {
-        updatedAt = pb.UpdatedAt.AsTime()
-    }
-    createdAt := time.Time{}
-    if pb.CreatedAt != nil {
-        createdAt = pb.CreatedAt.AsTime()
-    }
+	partsNames := make([]string, 0, len(filter.Names))
+	if len(filter.Names) > 0 {
+		partsUUIDs = filter.Names
+	}
 
-    return &componentDomain.Component{
-        UUID:           pb.Uuid,
-        Name:           pb.Name,
-        Description:    pb.Description,
-        Price:          pb.Price,
-        QuantityStock:  pb.QuantityStock,
-        Category:       category,
-        Dimensions:     dims,
-        Manufacturer:   manuf,
-        Tags:           pb.Tags,
-        Metadata:       metadata,
-        UpdatedAt:      updatedAt,
-        CreatedAt:      createdAt,
-    }
+	partsTags := make([]string, 0, len(filter.Tags))
+	if len(filter.Tags) > 0 {
+		partsUUIDs = filter.Tags
+	}
+
+	partsManufacturerCountries := make([]string, 0, len(filter.ManufacturerCountries))
+	if len(filter.ManufacturerCountries) > 0 {
+		partsUUIDs = filter.ManufacturerCountries
+	}
+
+	partsCategories := make([]componentDomain.Category, 0, len(filter.Categories))
+	if len(filter.Categories) > 0 {
+		for _, c := range filter.Categories {
+			partsCategories = append(partsCategories, componentDomain.Category(c.String()))
+		}
+	}
+
+	return componentDomain.FilterComponents{
+		Uuids:                 partsUUIDs,
+		Names:                 partsNames,
+		Categories:            partsCategories,
+		ManufacturerCountries: partsManufacturerCountries,
+		Tags:                  partsTags,
+	}
+}
+
+func ComponentsToProto(parts []componentDomain.Component) []*componentV1.Component {
+	result := make([]*componentV1.Component, 0, len(parts))
+	for _, part := range parts {
+		result = append(result, ComponentToProto(part))
+	}
+	return result
+}
+
+func ProtoToComponent(pb *componentV1.Component) componentDomain.Component {
+	if pb == nil {
+		return componentDomain.Component{}
+	}
+
+	var updatedAt *time.Time
+	if pb.UpdatedAt != nil {
+		t := pb.UpdatedAt.AsTime()
+		updatedAt = &t
+	}
+
+	return componentDomain.Component{
+		UUID:          pb.Uuid,
+		Name:          pb.Name,
+		Description:   pb.Description,
+		Price:         pb.Price,
+		QuantityStock: pb.QuantityStock,
+		Metadata:      ProtoToMetadata(pb.Metadata),
+		Category:      ProtoToCategory(pb.Category),
+		Manufacturer:  ProtoToManufacturer(pb.Manufacturer),
+		CreatedAt:     pb.CreatedAt.AsTime(),
+		UpdatedAt:     updatedAt,
+	}
+}
+
+// ProtoToCategory преобразует gRPC-перечисление Category в доменную константу.
+func ProtoToCategory(cat componentV1.Category) componentDomain.Category {
+	switch cat {
+	case componentV1.Category_CATEGORY_MOTHERBOARD:
+		return componentDomain.CategoryMotherboard
+	case componentV1.Category_CATEGORY_CPU:
+		return componentDomain.CategoryCPU
+	case componentV1.Category_CATEGORY_CPU_COOLER:
+		return componentDomain.CategoryCPUCooler
+	case componentV1.Category_CATEGORY_PSU:
+		return componentDomain.CategoryPSU
+	case componentV1.Category_CATEGORY_SSD:
+		return componentDomain.CategorySSD
+	case componentV1.Category_CATEGORY_HHD:
+		return componentDomain.CategoryHHD
+	case componentV1.Category_CATEGORY_RAM:
+		return componentDomain.CategoryRAM
+	case componentV1.Category_CATEGORY_VIDEO_CARD:
+		return componentDomain.CategoryVideoCard
+	case componentV1.Category_CATEGORY_CASE:
+		return componentDomain.CategoryCase
+	default:
+		return componentDomain.CategoryUnspecified
+	}
+}
+
+// ProtoToManufacturer преобразует gRPC-сообщение Manufacturer в доменную модель.
+func ProtoToManufacturer(pb *componentV1.Manufacturer) componentDomain.Manufacturer {
+	if pb == nil {
+		return componentDomain.Manufacturer{}
+	}
+	return componentDomain.Manufacturer{
+		Name:    pb.Name,
+		Country: pb.Country,
+		Website: pb.Website,
+	}
+}
+
+// ProtoToMetadata преобразует gRPC-словарь метаданных в доменную карту.
+func ProtoToMetadata(meta map[string]*componentV1.Value) map[string]componentDomain.Metadata {
+	result := make(map[string]componentDomain.Metadata, len(meta))
+	for k, v := range meta {
+		if v == nil {
+			result[k] = componentDomain.Metadata{}
+			continue
+		}
+
+		m := componentDomain.Metadata{}
+		switch val := v.Kind.(type) {
+		case *componentV1.Value_StringValue:
+			str := val.StringValue
+			m.StringValue = &str
+		case *componentV1.Value_Int64Value:
+			i64 := val.Int64Value
+			m.Int64Value = &i64
+		case *componentV1.Value_DoubleValue:
+			d := val.DoubleValue
+			m.DoubleValue = &d
+		case *componentV1.Value_BoolValue:
+			b := val.BoolValue
+			m.BoolValue = &b
+		}
+		result[k] = m
+	}
+	return result
+}
+
+// ProtoToComponentsList преобразует срез gRPC-компонентов в доменный срез.
+func ProtoToComponentsList(pbComponents []*componentV1.Component) []componentDomain.Component {
+	result := make([]componentDomain.Component, 0, len(pbComponents))
+	for _, pb := range pbComponents {
+		result = append(result, ProtoToComponent(pb))
+	}
+	return result
 }

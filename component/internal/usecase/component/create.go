@@ -1,13 +1,32 @@
 package component
 
-import "github.com/rs/zerolog"
+import (
+	"context"
+
+	componentDomain "github.com/azoma13/computer-assembly-service/component/internal/domain/component"
+	"github.com/rs/zerolog"
+)
 
 type CreateUseCase struct {
-	Logger *zerolog.Logger
+	componentRepo componentDomain.ComponentRepository
+
+	logger *zerolog.Logger
 }
 
-func NewCreateUseCase(logger *zerolog.Logger) *CreateUseCase {
+func NewCreateUseCase(
+	componentRepo componentDomain.ComponentRepository,
+	logger *zerolog.Logger,
+) *CreateUseCase {
 	return &CreateUseCase{
-		Logger: logger,
+		componentRepo: componentRepo,
+		logger: logger,
 	}
+}
+
+func (uc *CreateUseCase) Execute(ctx context.Context, component componentDomain.Component) (string, error) {
+	id, err := uc.componentRepo.Create(ctx, component)
+	if err != nil {
+		return "", err
+	}
+	return id, nil
 }
