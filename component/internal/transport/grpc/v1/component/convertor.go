@@ -93,46 +93,46 @@ func ComponentsFilterToModel(filter *componentV1.FilterComponents) componentDoma
 		return componentDomain.FilterComponents{}
 	}
 
-	partsUUIDs := make([]string, 0, len(filter.Uuids))
+	componentsUUIDs := make([]string, 0, len(filter.Uuids))
 	if len(filter.Uuids) > 0 {
-		partsUUIDs = filter.Uuids
+		componentsUUIDs = filter.Uuids
 	}
 
-	partsNames := make([]string, 0, len(filter.Names))
+	componentsNames := make([]string, 0, len(filter.Names))
 	if len(filter.Names) > 0 {
-		partsUUIDs = filter.Names
+		componentsUUIDs = filter.Names
 	}
 
-	partsTags := make([]string, 0, len(filter.Tags))
+	componentsTags := make([]string, 0, len(filter.Tags))
 	if len(filter.Tags) > 0 {
-		partsUUIDs = filter.Tags
+		componentsUUIDs = filter.Tags
 	}
 
-	partsManufacturerCountries := make([]string, 0, len(filter.ManufacturerCountries))
+	componentsManufacturerCountries := make([]string, 0, len(filter.ManufacturerCountries))
 	if len(filter.ManufacturerCountries) > 0 {
-		partsUUIDs = filter.ManufacturerCountries
+		componentsUUIDs = filter.ManufacturerCountries
 	}
 
-	partsCategories := make([]componentDomain.Category, 0, len(filter.Categories))
+	componentsCategories := make([]componentDomain.Category, 0, len(filter.Categories))
 	if len(filter.Categories) > 0 {
 		for _, c := range filter.Categories {
-			partsCategories = append(partsCategories, componentDomain.Category(c.String()))
+			componentsCategories = append(componentsCategories, componentDomain.Category(c.String()))
 		}
 	}
 
 	return componentDomain.FilterComponents{
-		Uuids:                 partsUUIDs,
-		Names:                 partsNames,
-		Categories:            partsCategories,
-		ManufacturerCountries: partsManufacturerCountries,
-		Tags:                  partsTags,
+		Uuids:                 componentsUUIDs,
+		Names:                 componentsNames,
+		Categories:            componentsCategories,
+		ManufacturerCountries: componentsManufacturerCountries,
+		Tags:                  componentsTags,
 	}
 }
 
-func ComponentsToProto(parts []componentDomain.Component) []*componentV1.Component {
-	result := make([]*componentV1.Component, 0, len(parts))
-	for _, part := range parts {
-		result = append(result, ComponentToProto(part))
+func ComponentsToProto(components []componentDomain.Component) []*componentV1.Component {
+	result := make([]*componentV1.Component, 0, len(components))
+	for _, component := range components {
+		result = append(result, ComponentToProto(component))
 	}
 	return result
 }

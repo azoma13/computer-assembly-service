@@ -8,15 +8,29 @@ import (
 )
 
 type ByIDUseCase struct {
-	Logger *zerolog.Logger
+	componentRepo componentDomain.ComponentRepository
+	logger *zerolog.Logger
 }
 
-func NewByIDUseCase(logger *zerolog.Logger) *ByIDUseCase {
+func NewByIDUseCase(
+	componentRepo componentDomain.ComponentRepository,
+	logger *zerolog.Logger,
+	) *ByIDUseCase {
 	return &ByIDUseCase{
-		Logger: logger,
+		componentRepo: componentRepo,
+		logger: logger,
 	}
 }
 
-func (uc *ByIDUseCase) Execute(ctx context.Context, uuid string) (*componentDomain.Component, error) {
-	return &componentDomain.Component{}, nil
+func (uc *ByIDUseCase) Execute(ctx context.Context, uuid string) (componentDomain.Component, error) {
+	fn := "component.internal.usecase.component.byID"
+	logs := uc.logger.Error().Str("fn", fn)
+	
+	component, err := uc.componentRepo.ByID(ctx, uuid)
+	if err != nil {
+		logs.Str("error", err.Error()).Msg("failed to get component by id")
+		return componentDomain.Component{}, err
+	}
+
+	return component, nil
 }
