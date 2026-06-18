@@ -3,22 +3,23 @@ package component
 import (
 	"context"
 
-	componentDomain "github.com/azoma13/computer-assembly-service/component/internal/domain/component"
 	"github.com/rs/zerolog"
+
+	componentDomain "github.com/azoma13/computer-assembly-service/component/internal/domain/component"
 )
 
 type ListUseCase struct {
-			componentRepo componentDomain.ComponentRepository
-	logger *zerolog.Logger
+	componentRepo componentDomain.ComponentRepository
+	logger        *zerolog.Logger
 }
 
 func NewListUseCase(
-		componentRepo componentDomain.ComponentRepository,
-		logger *zerolog.Logger,
-		) *ListUseCase {
+	componentRepo componentDomain.ComponentRepository,
+	logger *zerolog.Logger,
+) *ListUseCase {
 	return &ListUseCase{
 		componentRepo: componentRepo,
-		logger: logger,
+		logger:        logger,
 	}
 }
 
@@ -31,6 +32,6 @@ func (uc *ListUseCase) Execute(ctx context.Context, filter componentDomain.Filte
 		logs.Str("error", err.Error()).Msg("failed to get component list")
 		return nil, err
 	}
-	
+
 	return components, nil
 }

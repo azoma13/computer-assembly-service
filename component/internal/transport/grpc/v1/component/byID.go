@@ -4,10 +4,11 @@ import (
 	"context"
 	"errors"
 
-	componentDomain "github.com/azoma13/computer-assembly-service/component/internal/domain/component"
-	componentV1 "github.com/azoma13/computer-assembly-service/shared/pkg/proto/component"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
+
+	componentDomain "github.com/azoma13/computer-assembly-service/component/internal/domain/component"
+	componentV1 "github.com/azoma13/computer-assembly-service/shared/pkg/proto/component"
 )
 
 func (s *serverAPI) ByID(ctx context.Context, req *componentV1.ByIDRequest) (*componentV1.ByIDResponse, error) {

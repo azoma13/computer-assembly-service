@@ -3,13 +3,13 @@ package mongodb
 import (
 	"time"
 
-	componentDomain "github.com/azoma13/computer-assembly-service/component/internal/domain/component"
 	"go.mongodb.org/mongo-driver/v2/bson"
+
+	componentDomain "github.com/azoma13/computer-assembly-service/component/internal/domain/component"
 )
 
-
 type Component struct {
-	ID            bson.ObjectID  	  `bson:"_id,omitempty"`
+	ID            bson.ObjectID       `bson:"_id,omitempty"`
 	UUID          string              `bson:"uuid"`
 	Name          string              `bson:"name"`
 	Description   string              `bson:"description"`
@@ -27,17 +27,16 @@ type Component struct {
 type Category string
 
 const (
-	CategoryUnspecified 	Category = "UNSPECIFIED"
-	CategoryMotherboard     Category = "MOTHERBOARD" 
-	CategoryCPU        		Category = "CPU" 
-	CategoryCPUCooler   	Category = "CPU_COOLER" 
-	CategoryPSU       		Category = "PSU" 
-	CategorySSD       		Category = "SSD" 
-	CategoryHHD       		Category = "HHD" 
-	CategoryRAM      	 	Category = "RAM" 
-	CategoryVideoCard     	Category = "VIDEO_CARD" 
-	CategoryCase      		Category = "CASE" 
-
+	CategoryUnspecified Category = "UNSPECIFIED"
+	CategoryMotherboard Category = "MOTHERBOARD"
+	CategoryCPU         Category = "CPU"
+	CategoryCPUCooler   Category = "CPU_COOLER"
+	CategoryPSU         Category = "PSU"
+	CategorySSD         Category = "SSD"
+	CategoryHHD         Category = "HHD"
+	CategoryRAM         Category = "RAM"
+	CategoryVideoCard   Category = "VIDEO_CARD"
+	CategoryCase        Category = "CASE"
 )
 
 type Dimensions struct {
@@ -87,8 +86,8 @@ func ComponentToModel(component Component) componentDomain.Component {
 
 func ComponentsToModel(components []Component) []componentDomain.Component {
 	result := make([]componentDomain.Component, len(components))
-	for i, component := range components {
-		result[i] = ComponentToModel(component)
+	for i := range components {
+		result[i] = ComponentToModel(components[i])
 	}
 	return result
 }

@@ -8,14 +8,18 @@ import (
 	"os/signal"
 	"syscall"
 
+	"buf.build/go/protovalidate"
+	protovalidate_middleware "github.com/grpc-ecosystem/go-grpc-middleware/v2/interceptors/protovalidate"
+	"google.golang.org/grpc"
+	"google.golang.org/grpc/reflection"
+
 	"github.com/azoma13/computer-assembly-service/component/internal/config"
 	"github.com/azoma13/computer-assembly-service/component/internal/infrastructure/mongodb"
 	v1 "github.com/azoma13/computer-assembly-service/component/internal/transport/grpc/v1/component"
 	"github.com/azoma13/computer-assembly-service/component/internal/usecase"
-	grpcserver "github.com/azoma13/computer-assembly-service/shared/grpcServer"
+	grpcserver "github.com/azoma13/computer-assembly-service/shared/grpcserver"
 	mongodbPkg "github.com/azoma13/computer-assembly-service/shared/mongodb"
 	"github.com/azoma13/computer-assembly-service/shared/zeroLogger"
-	"google.golang.org/grpc"
 )
 
 func Run(configPath string) {
@@ -45,7 +49,7 @@ func Run(configPath string) {
 	}()
 
 	logger.Info().Msg("Initializing repositories...")
-	repo, err := mongodb.NewRepository(mg.Client(), cfg.Mongo.DB)
+	repo, err := mongodb.NewRepository(mg.Client(), cfg.DB)
 	if err != nil {
 		logger.Fatal().Str("error", err.Error()).Msg("failed to create new repository mongodb")
 	}
@@ -54,7 +58,18 @@ func Run(configPath string) {
 	uc := usecase.NewUseCase(repo, logger)
 
 	logger.Info().Msg("Start grpc server...")
-	srv := grpc.NewServer()
+	validator, err := protovalidate.New()
+	if err != nil {
+		logger.Fatal().Str("error", err.Error()).Msg("failed to create protovalidate validator")
+	}
+
+	srv := grpc.NewServer(
+		grpc.ChainUnaryInterceptor(
+			zeroLogger.UnaryLoggerInterceptor(logger),
+			protovalidate_middleware.UnaryServerInterceptor(validator),
+		),
+	)
+	reflection.Register(srv)
 	v1.RegisterComponent(srv, uc)
 
 	grpcSrv, err := grpcserver.New(srv, grpcserver.Port(cfg.GRPC.Port))

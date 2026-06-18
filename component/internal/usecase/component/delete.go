@@ -3,22 +3,23 @@ package component
 import (
 	"context"
 
-	componentDomain "github.com/azoma13/computer-assembly-service/component/internal/domain/component"
 	"github.com/rs/zerolog"
+
+	componentDomain "github.com/azoma13/computer-assembly-service/component/internal/domain/component"
 )
 
 type DeleteUseCase struct {
 	componentRepo componentDomain.ComponentRepository
-	logger *zerolog.Logger
+	logger        *zerolog.Logger
 }
 
 func NewDeleteUseCase(
 	componentRepo componentDomain.ComponentRepository,
 	logger *zerolog.Logger,
-	) *DeleteUseCase {
+) *DeleteUseCase {
 	return &DeleteUseCase{
 		componentRepo: componentRepo,
-		logger: logger,
+		logger:        logger,
 	}
 }
 

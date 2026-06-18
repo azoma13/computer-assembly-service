@@ -149,5 +149,5 @@ tasks:
       - task: tools:run
         vars:
           {
-            CLI_ARGS: 'protoc --experimental_allow_proto3_optional --proto_path=shared/proto/component/v1 --go_out=shared/pkg/proto/component --go_opt=paths=source_relative --go-grpc_out=shared/pkg/proto/component --go-grpc_opt=paths=source_relative  component.proto',
+            CLI_ARGS: 'sh -c "buf generate"'
           }

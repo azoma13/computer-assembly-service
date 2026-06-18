@@ -26,9 +26,9 @@ ENV PROTOC_GEN_GO_GRPC=1.6.2
 
 
 # Установка task
-RUN curl -sfLk "https://github.com/go-task/task/releases/download/v${TASK_VERSION}/task_linux_amd64.tar.gz" -o /tmp/task.tar.gz && \
-    cd /tmp && tar -xzf task.tar.gz && \
-    mv task "${GOBIN}/task" && chmod +x "${GOBIN}/task"
+# RUN curl -sfLk "https://github.com/go-task/task/releases/download/v${TASK_VERSION}/task_linux_amd64.tar.gz" -o /tmp/task.tar.gz && \
+#     cd /tmp && tar -xzf task.tar.gz && \
+#     mv task "${GOBIN}/task" && chmod +x "${GOBIN}/task"
 
 # Установка gofumpt
 RUN curl -sfLk "https://github.com/mvdan/gofumpt/releases/download/v${GOFUMPT_VERSION}/gofumpt_v${GOFUMPT_VERSION}_linux_amd64" -o "${GOBIN}/gofumpt" && \
@@ -46,10 +46,9 @@ RUN go install github.com/daixiang0/gci@v${GCI_VERSION}
 # Установка go-swagger 
 RUN go install github.com/swaggo/swag/cmd/swag@v${SWAG_VERSION}
 
-# Установка protoc 
-RUN curl -sfLk "https://github.com/protocolbuffers/protobuf/releases/download/v${PROTOC_VERSION}/protoc-${PROTOC_VERSION}-linux-x86_64.zip" -o /tmp/protoc.zip && \
-    unzip /tmp/protoc.zip -d /usr/local && \
-    rm /tmp/protoc.zip
+# Установка buf
+RUN curl -sfLk "https://github.com/bufbuild/buf/releases/latest/download/buf-$(uname -s)-$(uname -m)" -o /usr/local/bin/buf && \
+    chmod +x /usr/local/bin/buf
     
 # Установка protoc-gen-go
 RUN go install google.golang.org/protobuf/cmd/protoc-gen-go@v${PROTOC_GEN_GO_VERSION}

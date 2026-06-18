@@ -1,5 +1,6 @@
 /vendor
 .env
 config.yaml
-
+secrets
 /shared/pkg/proto
+buf.lock

@@ -4,8 +4,9 @@ package component.v1;
 
 import "google/protobuf/timestamp.proto";
 import "google/protobuf/empty.proto";
+import "buf/validate/validate.proto";
 
-option go_package = "github.com/azoma13/computer-assembly-service/shared/proto/component/v1;componentV1";
+option go_package = "shared/pkg/proto/component;componentV1";
 
 service Components {
   rpc ByID(ByIDRequest) returns (ByIDResponse);
@@ -58,11 +59,11 @@ message UpdateRequest {
 
 // FilterComponents возможные фильтры для получения списка компонентов.
 message FilterComponents {
-  repeated string uuids = 1;
+  repeated string uuids = 1 [(buf.validate.field).repeated.items.string.uuid = true];
   repeated string names = 2;
-  double min_price = 3;
-  double max_price = 4;
-  int64 quantity_stock = 5;
+  double min_price = 3 [(buf.validate.field).int64.gte = 0];;
+  double max_price = 4 [(buf.validate.field).int64.gte = 0];;
+  int64 quantity_stock = 5 [(buf.validate.field).int64.gte = 0];;
   repeated Category categories = 6;
   repeated string manufacturer_countries = 7;
   repeated string tags = 8;
@@ -70,14 +71,25 @@ message FilterComponents {
 
 // Component это структура описание компонента.
 message Component {
-    string uuid = 1;
-    string name = 2;
-    string description = 3;
-    double price = 4;
-    int64 quantity_stock = 5;
-    Category category = 6;
+    string uuid = 1 [(buf.validate.field).string.uuid = true];
+    string name = 2 [
+      (buf.validate.field).required = true,
+      (buf.validate.field).string.max_len = 254,
+      (buf.validate.field).string.min_len = 3
+    ];
+    string description = 3 [
+      (buf.validate.field).required = true,
+      (buf.validate.field).string.max_len = 2048,
+      (buf.validate.field).string.min_len = 3
+    ];
+    double price = 4 [(buf.validate.field).double.gt = 0];
+    int64 quantity_stock = 5 [(buf.validate.field).int64 = {
+      gte: 0
+      lte: 1000
+    }];
+    Category category = 6 [(buf.validate.field).enum.defined_only = true];
     Dimensions dimensions = 7;
-    Manufacturer manufacturer = 8;
+    Manufacturer manufacturer = 8 [(buf.validate.field).required = true];
     repeated string tags = 9;
     map<string, Value> metadata = 10;
     google.protobuf.Timestamp updated_at = 11;
@@ -86,30 +98,45 @@ message Component {
 
 // Category - enum возможных категорий компонента.
 enum Category {
-    CATEGORY_UNSPECIFIED = 0;
-    CATEGORY_MOTHERBOARD = 1;
-    CATEGORY_CPU = 2;
-    CATEGORY_CPU_COOLER = 3;
-    CATEGORY_PSU = 4;
-    CATEGORY_SSD = 5;
-    CATEGORY_HHD = 6;
-    CATEGORY_RAM = 7;
-    CATEGORY_VIDEO_CARD = 8;
-    CATEGORY_CASE = 9;
-    reserved 10 to 32;
+  CATEGORY_UNSPECIFIED = 0;
+  CATEGORY_MOTHERBOARD = 1;
+  CATEGORY_CPU = 2;
+  CATEGORY_CPU_COOLER = 3;
+  CATEGORY_POWER_SUPPLY = 4;
+  CATEGORY_SSD = 5;
+  CATEGORY_HDD = 6;
+  CATEGORY_RAM = 7;
+  CATEGORY_GPU = 8;
+  CATEGORY_CASE = 9;
 }
 
 // Dimensions - размеры деталей.
 message Dimensions {
-    double length = 1;
-    double width = 2;
-    double height = 3;
-    double weight = 4;
+    double length = 1 [(buf.validate.field).double = {
+      gt: 0
+      lt: 300
+    }];
+    double width = 2 [(buf.validate.field).double = {
+      gt: 0
+      lt: 300
+    }];
+    double height = 3 [(buf.validate.field).double = {
+      gt: 0
+      lt: 300
+    }];
+    double weight = 4 [(buf.validate.field).double = {
+      gt: 0
+      lt: 40
+    }];
 }
 
 // Manufacturer - информация о производителе.
 message Manufacturer {
-    string name = 1;
+    string name = 1 [
+      (buf.validate.field).required = true,
+      (buf.validate.field).string.max_len = 254,
+      (buf.validate.field).string.min_len = 3
+    ];
     string country = 2;
     string website = 3;
 }

@@ -1,9 +1,10 @@
 package usecase
 
 import (
+	"github.com/rs/zerolog"
+
 	"github.com/azoma13/computer-assembly-service/component/internal/infrastructure/mongodb"
 	"github.com/azoma13/computer-assembly-service/component/internal/usecase/component"
-	"github.com/rs/zerolog"
 )
 
 type UseCase struct {

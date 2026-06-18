@@ -14,8 +14,8 @@ type Component struct {
 	Price         float64
 	QuantityStock int64
 	Category      Category
-	Dimensions    Dimensions 
-	Manufacturer  Manufacturer 
+	Dimensions    Dimensions
+	Manufacturer  Manufacturer
 	Tags          []string
 	Metadata      map[string]Metadata
 	CreatedAt     time.Time
@@ -25,17 +25,16 @@ type Component struct {
 type Category string
 
 const (
-	CategoryUnspecified 	Category = "UNSPECIFIED"
-	CategoryMotherboard     Category = "MOTHERBOARD" 
-	CategoryCPU        		Category = "CPU" 
-	CategoryCPUCooler   	Category = "CPU_COOLER" 
-	CategoryPSU       		Category = "PSU" 
-	CategorySSD       		Category = "SSD" 
-	CategoryHHD       		Category = "HHD" 
-	CategoryRAM      	 	Category = "RAM" 
-	CategoryVideoCard     	Category = "VIDEO_CARD" 
-	CategoryCase      		Category = "CASE" 
-
+	CategoryUnspecified Category = "UNSPECIFIED"
+	CategoryMotherboard Category = "MOTHERBOARD"
+	CategoryCPU         Category = "CPU"
+	CategoryCPUCooler   Category = "CPU_COOLER"
+	CategoryPSU         Category = "PSU"
+	CategorySSD         Category = "SSD"
+	CategoryHHD         Category = "HHD"
+	CategoryRAM         Category = "RAM"
+	CategoryVideoCard   Category = "VIDEO_CARD"
+	CategoryCase        Category = "CASE"
 )
 
 type Dimensions struct {

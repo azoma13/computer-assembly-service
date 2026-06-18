@@ -5,6 +5,7 @@ vars:
   GO_MODULE: github.com/azoma13/computer-assembly-service/component # Заменить
 
   # dir
+  ROOT_DIR: '{{.PWD}}/..'
   BIN_DIR: '{{.ROOT_DIR}}/bin'
   MAIN_FILE_DIR: '{{.ROOT_DIR}}/cmd'
   GOLANGCI_LINT_CACHE:
@@ -51,12 +52,16 @@ tasks:
           }
 
   lint:
-    desc: 'Запускает golangci-lint с автоматическим исправлением'
     cmds:
       - echo "- Lint"
-      - mkdir -p {{.GOLANGCI_LINT_CACHE}}
-      - task: tools:run
-        vars: { CLI_ARGS: 'golangci-lint run -v --fix --timeout=5m ./...' }
+      - mkdir -p /home/azoma/.cache/golangci-lint
+      - docker run --rm
+        -v "{{.ROOT_DIR}}:/workspace"
+        -w /workspace/component
+        -e GOWORK=/workspace/go.work
+        -v "/home/azoma/.cache/golangci-lint:/root/.cache"
+        kst-tools:latest
+        golangci-lint run -v --fix --timeout=5m ./...
 
   tests:
     desc: 'Запускает все тесты с детектором гонок'

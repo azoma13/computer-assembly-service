@@ -3,9 +3,10 @@ package v1
 import (
 	"time"
 
+	"google.golang.org/protobuf/types/known/timestamppb"
+
 	componentDomain "github.com/azoma13/computer-assembly-service/component/internal/domain/component"
 	componentV1 "github.com/azoma13/computer-assembly-service/shared/pkg/proto/component"
-	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
 func ComponentToProto(component componentDomain.Component) *componentV1.Component {
@@ -20,15 +21,17 @@ func ComponentToProto(component componentDomain.Component) *componentV1.Componen
 		Description:   component.Description,
 		Price:         component.Price,
 		QuantityStock: component.QuantityStock,
-		Metadata:      metadataToProto(component.Metadata),
-		Category:      CategoryToProto(component.Category),
+		Category:      categoryToProto(component.Category),
+		Dimensions:    dimensionsToProto(component.Dimensions),
 		Manufacturer:  manufacturerToProto(component.Manufacturer),
+		Tags:          component.Tags,
+		Metadata:      metadataToProto(component.Metadata),
 		CreatedAt:     timestamppb.New(component.CreatedAt),
 		UpdatedAt:     updatedAt,
 	}
 }
 
-func CategoryToProto(category componentDomain.Category) componentV1.Category {
+func categoryToProto(category componentDomain.Category) componentV1.Category {
 	switch category {
 	case componentDomain.CategoryMotherboard:
 		return componentV1.Category_CATEGORY_MOTHERBOARD
@@ -37,15 +40,15 @@ func CategoryToProto(category componentDomain.Category) componentV1.Category {
 	case componentDomain.CategoryCPUCooler:
 		return componentV1.Category_CATEGORY_CPU_COOLER
 	case componentDomain.CategoryPSU:
-		return componentV1.Category_CATEGORY_PSU
+		return componentV1.Category_CATEGORY_POWER_SUPPLY
 	case componentDomain.CategorySSD:
 		return componentV1.Category_CATEGORY_SSD
 	case componentDomain.CategoryHHD:
-		return componentV1.Category_CATEGORY_HHD
+		return componentV1.Category_CATEGORY_HDD
 	case componentDomain.CategoryRAM:
 		return componentV1.Category_CATEGORY_RAM
 	case componentDomain.CategoryVideoCard:
-		return componentV1.Category_CATEGORY_VIDEO_CARD
+		return componentV1.Category_CATEGORY_GPU
 	case componentDomain.CategoryCase:
 		return componentV1.Category_CATEGORY_CASE
 	default:
@@ -53,11 +56,12 @@ func CategoryToProto(category componentDomain.Category) componentV1.Category {
 	}
 }
 
-func manufacturerToProto(m componentDomain.Manufacturer) *componentV1.Manufacturer {
-	return &componentV1.Manufacturer{
-		Name:    m.Name,
-		Country: m.Country,
-		Website: m.Website,
+func dimensionsToProto(dimensions componentDomain.Dimensions) *componentV1.Dimensions {
+	return &componentV1.Dimensions{
+		Length: dimensions.Length,
+		Width: dimensions.Width,
+		Height: dimensions.Height,
+		Weight: dimensions.Weight,
 	}
 }
 
@@ -86,6 +90,14 @@ func metadataToProto(meta map[string]componentDomain.Metadata) map[string]*compo
 		}
 	}
 	return result
+}
+
+func manufacturerToProto(m componentDomain.Manufacturer) *componentV1.Manufacturer {
+	return &componentV1.Manufacturer{
+		Name:    m.Name,
+		Country: m.Country,
+		Website: m.Website,
+	}
 }
 
 func ComponentsFilterToModel(filter *componentV1.FilterComponents) componentDomain.FilterComponents {
@@ -131,8 +143,8 @@ func ComponentsFilterToModel(filter *componentV1.FilterComponents) componentDoma
 
 func ComponentsToProto(components []componentDomain.Component) []*componentV1.Component {
 	result := make([]*componentV1.Component, 0, len(components))
-	for _, component := range components {
-		result = append(result, ComponentToProto(component))
+	for i := range components {
+		result = append(result, ComponentToProto(components[i]))
 	}
 	return result
 }
@@ -154,9 +166,11 @@ func ProtoToComponent(pb *componentV1.Component) componentDomain.Component {
 		Description:   pb.Description,
 		Price:         pb.Price,
 		QuantityStock: pb.QuantityStock,
-		Metadata:      ProtoToMetadata(pb.Metadata),
 		Category:      ProtoToCategory(pb.Category),
+		Dimensions:    ProtoToDimensions(pb.Dimensions),
 		Manufacturer:  ProtoToManufacturer(pb.Manufacturer),
+		Tags: 		   pb.Tags,
+		Metadata:      ProtoToMetadata(pb.Metadata),
 		CreatedAt:     pb.CreatedAt.AsTime(),
 		UpdatedAt:     updatedAt,
 	}
@@ -171,20 +185,29 @@ func ProtoToCategory(cat componentV1.Category) componentDomain.Category {
 		return componentDomain.CategoryCPU
 	case componentV1.Category_CATEGORY_CPU_COOLER:
 		return componentDomain.CategoryCPUCooler
-	case componentV1.Category_CATEGORY_PSU:
+	case componentV1.Category_CATEGORY_POWER_SUPPLY:
 		return componentDomain.CategoryPSU
 	case componentV1.Category_CATEGORY_SSD:
 		return componentDomain.CategorySSD
-	case componentV1.Category_CATEGORY_HHD:
+	case componentV1.Category_CATEGORY_HDD:
 		return componentDomain.CategoryHHD
 	case componentV1.Category_CATEGORY_RAM:
 		return componentDomain.CategoryRAM
-	case componentV1.Category_CATEGORY_VIDEO_CARD:
+	case componentV1.Category_CATEGORY_GPU:
 		return componentDomain.CategoryVideoCard
 	case componentV1.Category_CATEGORY_CASE:
 		return componentDomain.CategoryCase
 	default:
 		return componentDomain.CategoryUnspecified
+	}
+}
+
+func ProtoToDimensions(dimensions *componentV1.Dimensions) componentDomain.Dimensions {
+	return componentDomain.Dimensions{
+		Length: dimensions.Length,
+		Width: dimensions.Width,
+		Height: dimensions.Height,
+		Weight: dimensions.Weight,
 	}
 }
 

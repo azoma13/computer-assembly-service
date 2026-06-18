@@ -5,11 +5,11 @@ import (
 	"fmt"
 	"time"
 
-	componentDomain "github.com/azoma13/computer-assembly-service/component/internal/domain/component"
 	"go.mongodb.org/mongo-driver/v2/bson"
-
 	"go.mongodb.org/mongo-driver/v2/mongo"
 	"go.mongodb.org/mongo-driver/v2/mongo/options"
+
+	componentDomain "github.com/azoma13/computer-assembly-service/component/internal/domain/component"
 )
 
 type ComponentRepository struct {
@@ -46,7 +46,7 @@ func (r *ComponentRepository) ByID(ctx context.Context, uuid string) (componentD
 
 	var component Component
 	filter := bson.M{"uuid": uuid}
-	err := r.collection.FindOne(context.TODO(), filter).Decode(&component)
+	err := r.collection.FindOne(ctx, filter).Decode(&component)
 	if err != nil {
 		return componentDomain.Component{}, fmt.Errorf("%s: %w", fn, err)
 	}
@@ -70,11 +70,11 @@ func (r *ComponentRepository) Create(ctx context.Context, component componentDom
 	return id.Hex(), nil
 }
 
-func (r *ComponentRepository) Delete(ctx context.Context, uuid string) (error) {
+func (r *ComponentRepository) Delete(ctx context.Context, uuid string) error {
 	fn := "component.internal.infrastructure.mongodb.Delete"
 
 	filter := bson.M{"uuid": uuid}
-	_, err := r.collection.DeleteOne(context.TODO(), filter)
+	_, err := r.collection.DeleteOne(ctx, filter)
 	if err != nil {
 		return fmt.Errorf("%s: %w", fn, err)
 	}
@@ -83,74 +83,73 @@ func (r *ComponentRepository) Delete(ctx context.Context, uuid string) (error) {
 }
 
 func (r *ComponentRepository) List(ctx context.Context, filter componentDomain.FilterComponents) ([]componentDomain.Component, error) {
-    fn := "component.internal.infrastructure.mongodb.List"
+	fn := "component.internal.infrastructure.mongodb.List"
 
-    mongoFilter := bson.M{}
+	mongoFilter := bson.M{}
 
-    if len(filter.Uuids) > 0 {
-        mongoFilter["uuid"] = bson.M{"$in": filter.Uuids}
-    }
-    if len(filter.Names) > 0 {
-        mongoFilter["name"] = bson.M{"$in": filter.Names}
-    }
-    if len(filter.Categories) > 0 {
+	if len(filter.Uuids) > 0 {
+		mongoFilter["uuid"] = bson.M{"$in": filter.Uuids}
+	}
+	if len(filter.Names) > 0 {
+		mongoFilter["name"] = bson.M{"$in": filter.Names}
+	}
+	if len(filter.Categories) > 0 {
+		mongoFilter["category"] = bson.M{"$in": filter.Categories}
+	}
+	if len(filter.ManufacturerCountries) > 0 {
+		mongoFilter["manufacturer.country"] = bson.M{"$in": filter.ManufacturerCountries}
+	}
+	if len(filter.Tags) > 0 {
+		mongoFilter["tags"] = bson.M{"$in": filter.Tags}
+	}
 
-        mongoFilter["category"] = bson.M{"$in": filter.Categories}
-    }
-    if len(filter.ManufacturerCountries) > 0 {
-        mongoFilter["manufacturer.country"] = bson.M{"$in": filter.ManufacturerCountries}
-    }
-    if len(filter.Tags) > 0 {
-        mongoFilter["tags"] = bson.M{"$in": filter.Tags}
-    }
+	cursor, err := r.collection.Find(ctx, mongoFilter)
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", fn, err)
+	}
+	defer cursor.Close(ctx)
 
-    cursor, err := r.collection.Find(ctx, mongoFilter)
-    if err != nil {
-        return nil, fmt.Errorf("%s: %w", fn, err)
-    }
-    defer cursor.Close(ctx)
+	var components []Component
+	if err := cursor.All(ctx, &components); err != nil {
+		return nil, fmt.Errorf("%s: %w", fn, err)
+	}
 
-    var components []Component
-    if err := cursor.All(ctx, &components); err != nil {
-        return nil, fmt.Errorf("%s: %w", fn, err)
-    }
+	result := make([]componentDomain.Component, 0, len(components))
+	for i := range components {
+		result = append(result, ComponentToModel(components[i]))
+	}
 
-    result := make([]componentDomain.Component, 0, len(components))
-    for _, comp := range components {
-        result = append(result, ComponentToModel(comp))
-    }
-
-    return result, nil
+	return result, nil
 }
 
 func (r *ComponentRepository) Update(ctx context.Context, uuid string, comp componentDomain.Component) error {
-    fn := "component.internal.infrastructure.mongodb.Update"
+	fn := "component.internal.infrastructure.mongodb.Update"
 
-    filter := bson.M{"uuid": uuid}
+	filter := bson.M{"uuid": uuid}
 
-    update := bson.M{
-        "$set": bson.M{
-            "name":               comp.Name,
-            "description":        comp.Description,
-            "price":              comp.Price,
-            "quantity_stock":     comp.QuantityStock,
-            "category":           comp.Category,
-            "dimensions":         comp.Dimensions,
-            "manufacturer":       comp.Manufacturer,
-            "tags":               comp.Tags,
-            "metadata":           comp.Metadata,
-            "updated_at":         time.Now(),
-        },
-    }
+	update := bson.M{
+		"$set": bson.M{
+			"name":           comp.Name,
+			"description":    comp.Description,
+			"price":          comp.Price,
+			"quantity_stock": comp.QuantityStock,
+			"category":       comp.Category,
+			"dimensions":     comp.Dimensions,
+			"manufacturer":   comp.Manufacturer,
+			"tags":           comp.Tags,
+			"metadata":       comp.Metadata,
+			"updated_at":     time.Now(),
+		},
+	}
 
-    result, err := r.collection.UpdateOne(ctx, filter, update)
-    if err != nil {
-        return fmt.Errorf("%s: %w", fn, err)
-    }
+	result, err := r.collection.UpdateOne(ctx, filter, update)
+	if err != nil {
+		return fmt.Errorf("%s: %w", fn, err)
+	}
 
-    if result.MatchedCount == 0 {
-        return componentDomain.ErrComponentNotFound
-    }
+	if result.MatchedCount == 0 {
+		return componentDomain.ErrComponentNotFound
+	}
 
-    return nil
+	return nil
 }

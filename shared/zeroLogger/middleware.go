@@ -8,6 +8,7 @@ import (
 
 	"github.com/rs/zerolog"
 	"google.golang.org/grpc"
+	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/peer"
 	"google.golang.org/grpc/status"
 )
@@ -81,26 +82,31 @@ func UnaryLoggerInterceptor(log *zerolog.Logger) grpc.UnaryServerInterceptor {
 	) (interface{}, error) {
 		start := time.Now()
 
-		// Собираем контекстную информацию
 		logger := log.With().
 			Str("method", info.FullMethod).
 			Str("remote_addr", peerAddr(ctx)).
+			Interface("request", req).
 			Logger()
 
-		// Обрабатываем запрос
 		resp, err := handler(ctx, req)
-
-		// Определяем уровень логирования
-		level := zerolog.InfoLevel
 		if err != nil {
-			level = zerolog.ErrorLevel
+			code := codes.Unknown
+            if st, ok := status.FromError(err); ok {
+                code = st.Code()
+            }
+
+            logger.Error().
+                Err(err).
+                Dur("duration", time.Since(start)).
+                Int("status_code", int(code)).
+                Msg("gRPC request failed")
+
+			return resp, err
 		}
 
-		// Логируем результат
-		logger.WithLevel(level).
-			Str("status", status.Code(err).String()).
+		logger.Info().
 			Dur("duration", time.Since(start)).
-			Err(err).
+			Str("status_code", status.Code(err).String()).
 			Msg("gRPC request completed")
 
 		return resp, err

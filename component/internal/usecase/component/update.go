@@ -3,24 +3,26 @@ package component
 import (
 	"context"
 
-	componentDomain "github.com/azoma13/computer-assembly-service/component/internal/domain/component"
 	"github.com/rs/zerolog"
+
+	componentDomain "github.com/azoma13/computer-assembly-service/component/internal/domain/component"
 )
 
 type UpdateUseCase struct {
 	componentRepo componentDomain.ComponentRepository
-	logger *zerolog.Logger
+	logger        *zerolog.Logger
 }
 
 func NewUpdateUseCase(
 	componentRepo componentDomain.ComponentRepository,
 	logger *zerolog.Logger,
-	) *UpdateUseCase {
+) *UpdateUseCase {
 	return &UpdateUseCase{
 		componentRepo: componentRepo,
-		logger: logger,
+		logger:        logger,
 	}
 }
+
 func (uc *UpdateUseCase) Execute(ctx context.Context, uuid string, component componentDomain.Component) error {
 	fn := "component.internal.usecase.component.update"
 	logs := uc.logger.Error().Str("fn", fn)

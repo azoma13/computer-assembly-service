@@ -8,14 +8,14 @@ RUN apk update && apk add --no-cache git ca-certificates && update-ca-certificat
 COPY component/ ./
 
 # RUN swag init -g ./cmd/main.go --pd
-RUN CGO_ENABLED=0 GOOS=linux go build -o component ./cmd/main.go
+RUN CGO_ENABLED=0 GOOS=linux go build -o comp ./cmd/main.go
 
 FROM alpine:latest
 RUN apk add --no-cache
 WORKDIR /app
-COPY --from=builder /src/component ./component
+COPY --from=builder /src/comp ./comp
 COPY --from=builder /src/config ./config
 COPY --from=builder /src/.env ./.env
 # COPY --from=builder /src/docs ./docs
 EXPOSE 8080
-CMD ["./component"] 
+CMD ["./comp"] 
