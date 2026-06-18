@@ -1,0 +1,9 @@
+package cmd
+
+import "github.com/azoma13/computer-assembly-service/payment/internal/app"
+
+const configPath = "config/config.yaml"
+
+func main() {
+	app.Run(configPath)
+}

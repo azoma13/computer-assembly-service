@@ -149,5 +149,15 @@ tasks:
       - task: tools:run
         vars:
           {
-            CLI_ARGS: 'sh -c "buf generate"'
+            CLI_ARGS: 'sh -c "BUF_INSECURE=true buf mod update && buf generate --path shared/proto/component/v1"'
+          }
+
+  proto:gen-payment:
+    desc: 'Генерацию go файлов по proto для сервиса платежей'
+    cmds:
+      - echo "- Generate go code from proto file for service payment"
+      - task: tools:run
+        vars:
+          {
+            CLI_ARGS: 'sh -c "BUF_INSECURE=true buf mod update && buf generate --path shared/proto/payment/v1"'
           }
