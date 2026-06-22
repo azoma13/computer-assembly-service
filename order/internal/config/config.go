@@ -10,10 +10,11 @@ import (
 
 type (
 	Config struct {
-		APP    `yaml:"app"`
-		HTTP   `yaml:"http"`
-		Postgres  `yaml:"postgres"`
-		Logger `yaml:"logger"`
+		APP      `yaml:"app"`
+		HTTP     `yaml:"http"`
+		Postgres `yaml:"postgres"`
+		Logger   `yaml:"logger"`
+		GRPC     `yaml:"grpc"`
 	}
 
 	APP struct {
@@ -35,7 +36,12 @@ type (
 		Password string `yaml:"password" env-required:"true" env-default:"root" env:"POSTGRES_PASSWORD"`
 		DBName   string `yaml:"db_name" env-required:"true" env:"POSTGRES_DB"`
 
-		URL string 
+		URL string
+	}
+
+	GRPC struct {
+		ComponentAddr string `yaml:"component_addr" env-required:"true" env-default:"localhost:50051" env:"GRPC_COMPONENT_ADDR"`
+		PaymentAddr   string `yaml:"payment_addr" env-required:"true" env-default:"localhost:50052" env:"GRPC_PAYMENT_ADDR"`
 	}
 
 	Logger struct {

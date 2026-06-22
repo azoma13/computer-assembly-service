@@ -4,7 +4,7 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/azoma13/computer-assembly-service/order/internal/client/convertor"
+	"github.com/azoma13/computer-assembly-service/order/internal/client/converter"
 	componentDomain "github.com/azoma13/computer-assembly-service/order/internal/domain/component"
 	componentV1 "github.com/azoma13/computer-assembly-service/shared/pkg/proto/component"
 )

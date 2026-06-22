@@ -33,23 +33,42 @@ func Run(configPath string) {
 		zeroLogger.Level(cfg.Level),
 		zeroLogger.FilePath(cfg.FilePath),
 	)
+
 	logger.Info().Msg("Connecting to component...")
-    conn, err := grpc.NewClient(
-        "componentAddr",
-        grpc.WithTransportCredentials(insecure.NewCredentials()),
-        // Можно добавить интерсепторы для ретраев или логирования
-    )
-    if err != nil {
-        log.Fatalf("failed to create client connection: %v", err)
-    }
-    defer conn.Close()
+	connComponent, err := grpc.NewClient(
+		cfg.ComponentAddr,
+		grpc.WithTransportCredentials(insecure.NewCredentials()),
+	)
+	if err != nil {
+		logger.Fatal().
+			Err(err).
+			Str("addr", cfg.ComponentAddr).
+			Msg("failed to create client connection component")
+	}
+	defer connComponent.Close()
+
+	logger.Info().Msg("Connecting to payment...")
+	connPayment, err := grpc.NewClient(
+		cfg.PaymentAddr,
+		grpc.WithTransportCredentials(insecure.NewCredentials()),
+	)
+	if err != nil {
+		logger.Fatal().
+			Err(err).
+			Str("addr", cfg.PaymentAddr).
+			Msg("failed to create client connection payment")
+	}
+	defer connPayment.Close()
 
 	logger.Info().Msg("Starting order service")
 
-	logger.Info().Msg("Initializing postgres...")
+	logger.Info().Msg("Connecting to postgres...")
 	pg, err := postgresPkg.New(logger, cfg.Postgres.URL)
 	if err != nil {
-		log.Fatal("app - Run - postgres.New: %w", err)
+		logger.Fatal().
+			Err(err).
+			Str("addr", fmt.Sprintf("%s:%s", cfg.Postgres.Host, cfg.Postgres.Port)).
+			Msg("failed to connect postgres")
 		return
 	}
 	defer pg.Close()
@@ -58,7 +77,7 @@ func Run(configPath string) {
 	repos := postgres.NewRepository()
 
 	logger.Info().Msg("Initializing client service payment and components...")
-	componentClient := component.NewComponentClient(componentV1.NewComponentsClient(conn))
+	componentClient := component.NewComponentClient(componentV1.NewComponentsClient(connComponent))
 
 	logger.Info().Msg("Initializing usecases...")
 	useCase := usecase.NewUseCase(logger, repos, componentClient)
