@@ -1,20 +1,20 @@
-package order
+package component
 
 import "time"
 
 type Category string
 
 const (
-	CategoryUnspecified Category = "UNKNOWN"
-	CategoryMotherboard Category = "MOTHERBOARD"
-	CategoryCpu         Category = "CPU"
-	CategoryCpuCooler   Category = "CPU_COOLER"
-	CategoryPsu         Category = "POWER_SUPPLY"
-	CategorySsd         Category = "SSD"
-	CategoryHhd         Category = "HDD"
-	CategoryRam         Category = "RAM"
-	CategoryVideoCard   Category = "GPU"
-	CategoryCase        Category = "CASE"
+    CategoryUnspecified Category = "Не указано"
+    CategoryMotherboard Category = "Материнская плата"
+    CategoryCpu         Category = "Процессор"
+    CategoryCpuCooler   Category = "Кулер для процессора"
+    CategoryPsu         Category = "Блок питания"
+    CategorySsd         Category = "SSD"
+    CategoryHhd         Category = "HDD"
+    CategoryRam         Category = "Оперативная память"
+    CategoryVideoCard   Category = "Видеокарта"
+    CategoryCase        Category = "Корпус"
 )
 
 type (
@@ -53,7 +53,7 @@ type (
 		BoolValue   *bool
 	}
 
-	ComponentFilter struct {
+	FilterComponent struct {
 		UUIDs                 []string
 		Names                 []string
 		MinPrice              float64

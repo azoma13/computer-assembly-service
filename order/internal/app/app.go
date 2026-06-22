@@ -7,10 +7,18 @@ import (
 	"os/signal"
 	"syscall"
 
+	component "github.com/azoma13/computer-assembly-service/order/internal/client/grpc/component/v1"
 	"github.com/azoma13/computer-assembly-service/order/internal/config"
+	postgres "github.com/azoma13/computer-assembly-service/order/internal/infrastructure/sqlx"
+	v1 "github.com/azoma13/computer-assembly-service/order/internal/transport/http"
+	"github.com/azoma13/computer-assembly-service/order/internal/usecase"
 	"github.com/azoma13/computer-assembly-service/shared/httpserver"
+	componentV1 "github.com/azoma13/computer-assembly-service/shared/pkg/proto/component"
+	postgresPkg "github.com/azoma13/computer-assembly-service/shared/postgres"
 	"github.com/azoma13/computer-assembly-service/shared/zeroLogger"
-	"github.com/azoma13/computer-assembly-service/shared/postgres"
+	"github.com/go-chi/chi/v5"
+	"google.golang.org/grpc"
+	"google.golang.org/grpc/credentials/insecure"
 )
 
 func Run(configPath string) {
@@ -25,11 +33,21 @@ func Run(configPath string) {
 		zeroLogger.Level(cfg.Level),
 		zeroLogger.FilePath(cfg.FilePath),
 	)
+	logger.Info().Msg("Connecting to component...")
+    conn, err := grpc.NewClient(
+        "componentAddr",
+        grpc.WithTransportCredentials(insecure.NewCredentials()),
+        // Можно добавить интерсепторы для ретраев или логирования
+    )
+    if err != nil {
+        log.Fatalf("failed to create client connection: %v", err)
+    }
+    defer conn.Close()
 
 	logger.Info().Msg("Starting order service")
 
 	logger.Info().Msg("Initializing postgres...")
-	pg, err := postgres.New(logger, cfg.Postgres.URL)
+	pg, err := postgresPkg.New(logger, cfg.Postgres.URL)
 	if err != nil {
 		log.Fatal("app - Run - postgres.New: %w", err)
 		return
@@ -37,10 +55,24 @@ func Run(configPath string) {
 	defer pg.Close()
 
 	logger.Info().Msg("Initializing repositories...")
-	logger.Info().Msg("Initializing usecases...")
+	repos := postgres.NewRepository()
 
-	logger.Info().Msg("Start http server...")
-	httpServer := httpserver.New(zeroLogger.LoggerMiddleware(logger, mux), httpserver.Port(cfg.HTTP.Port))
+	logger.Info().Msg("Initializing client service payment and components...")
+	componentClient := component.NewComponentClient(componentV1.NewComponentsClient(conn))
+
+	logger.Info().Msg("Initializing usecases...")
+	useCase := usecase.NewUseCase(logger, repos, componentClient)
+
+	logger.Info().Msg("Initializing handlers and routes...")
+	handler := v1.NewHandler(logger, useCase)
+
+	router := chi.NewRouter()
+	v1.NewRouter(logger, repos, useCase, router, handler)
+
+	logger.Info().Msg("Initializing handlers and routes...")
+
+	logger.Info().Str("address", fmt.Sprintf("%s:%s", cfg.HTTP.Host, cfg.HTTP.Port)).Msg("Start http server...")
+	httpServer := httpserver.New(zeroLogger.LoggerMiddleware(logger, router), httpserver.Port(cfg.HTTP.Port))
 
 	logger.Info().Msg("Configuring graceful shutdown...")
 	interrupt := make(chan os.Signal, 1)

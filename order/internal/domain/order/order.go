@@ -1,6 +1,9 @@
 package order
 
-import "time"
+import (
+	"time"
+	componentDomain "github.com/azoma13/computer-assembly-service/order/internal/domain/component"
+)
 
 type OrderStatus string
 
@@ -48,7 +51,7 @@ type (
 
 	CreateOrderInfo struct {
 		UserUUID      string
-		ComponentsList []Component
+		ComponentsList []componentDomain.Component
 	}
 
 	CreateOrderData struct {
