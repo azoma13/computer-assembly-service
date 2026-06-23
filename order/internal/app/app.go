@@ -7,6 +7,10 @@ import (
 	"os/signal"
 	"syscall"
 
+	"github.com/go-chi/chi/v5"
+	"google.golang.org/grpc"
+	"google.golang.org/grpc/credentials/insecure"
+
 	component "github.com/azoma13/computer-assembly-service/order/internal/client/grpc/component/v1"
 	"github.com/azoma13/computer-assembly-service/order/internal/config"
 	postgres "github.com/azoma13/computer-assembly-service/order/internal/infrastructure/sqlx"
@@ -16,9 +20,6 @@ import (
 	componentV1 "github.com/azoma13/computer-assembly-service/shared/pkg/proto/component"
 	postgresPkg "github.com/azoma13/computer-assembly-service/shared/postgres"
 	"github.com/azoma13/computer-assembly-service/shared/zeroLogger"
-	"github.com/go-chi/chi/v5"
-	"google.golang.org/grpc"
-	"google.golang.org/grpc/credentials/insecure"
 )
 
 func Run(configPath string) {
@@ -34,7 +35,7 @@ func Run(configPath string) {
 		zeroLogger.FilePath(cfg.FilePath),
 	)
 
-	logger.Info().Msg("Connecting to component...")
+	logger.Info().Str("addr", cfg.ComponentAddr).Msg("Connecting to component...")
 	connComponent, err := grpc.NewClient(
 		cfg.ComponentAddr,
 		grpc.WithTransportCredentials(insecure.NewCredentials()),
@@ -47,7 +48,7 @@ func Run(configPath string) {
 	}
 	defer connComponent.Close()
 
-	logger.Info().Msg("Connecting to payment...")
+	logger.Info().Str("addr", cfg.PaymentAddr).Msg("Connecting to payment...")
 	connPayment, err := grpc.NewClient(
 		cfg.PaymentAddr,
 		grpc.WithTransportCredentials(insecure.NewCredentials()),
@@ -86,9 +87,7 @@ func Run(configPath string) {
 	handler := v1.NewHandler(logger, useCase)
 
 	router := chi.NewRouter()
-	v1.NewRouter(logger, repos, useCase, router, handler)
-
-	logger.Info().Msg("Initializing handlers and routes...")
+	v1.NewRouter(logger, router, handler, fmt.Sprintf("%s:%s", cfg.HTTP.Host, cfg.HTTP.Port))
 
 	logger.Info().Str("address", fmt.Sprintf("%s:%s", cfg.HTTP.Host, cfg.HTTP.Port)).Msg("Start http server...")
 	httpServer := httpserver.New(zeroLogger.LoggerMiddleware(logger, router), httpserver.Port(cfg.HTTP.Port))

@@ -3,10 +3,11 @@ package v1
 import (
 	"net/http"
 
-	"github.com/azoma13/computer-assembly-service/order/internal/transport/converter"
-	response "github.com/azoma13/computer-assembly-service/shared/api"
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/render"
+
+	"github.com/azoma13/computer-assembly-service/order/internal/transport/converter"
+	response "github.com/azoma13/computer-assembly-service/shared/api"
 )
 
 // ByID godoc
@@ -34,12 +35,12 @@ func (h *ComponentHandler) ByID() http.HandlerFunc {
 
 		res, err := h.useCase.ExecuteByID(r.Context(), uuid)
 		if err != nil {
-			h.logger.Err(err).Msg("ошибка при создании проекта электрообогрева")
+			h.logger.Err(err).Msg("ошибка при получении компонента по его uuid")
 			w.WriteHeader(http.StatusInternalServerError)
-			render.JSON(w, r, response.Error("failed to create pipe project"))
+			render.JSON(w, r, response.Error("failed to get component by uuid"))
 			return
 		}
 
-		render.JSON(w, r, converter.DomainToResponseComponent(res))
+		render.JSON(w, r, converter.DomainToResponse(res))
 	}
 }

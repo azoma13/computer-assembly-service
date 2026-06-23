@@ -1,0 +1,38 @@
+services:
+  postgres:
+    image: postgres:17-alpine
+    container_name: cas-order-pg
+    env_file:
+      - .env
+    ports:
+      - '${POSTGRES_PORT:-5433}:5432'
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  server:
+    container_name: cas-order-server
+    build:
+      context: ..
+      dockerfile: order/Dockerfile
+    env_file:
+      - .env
+    environment:
+      POSTGRES_PORT: 5432 
+    ports:
+      - '${HTTP_PORT:-8080}:8080'
+    volumes:
+      #чтобы загруженные файлы не удалялись при перезапуске контейнера
+      - uploads_data:/app/uploads
+    depends_on:
+      - postgres
+    restart: unless-stopped
+
+volumes:
+  postgres_data:
+  uploads_data:

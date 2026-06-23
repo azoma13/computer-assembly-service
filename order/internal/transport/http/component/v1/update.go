@@ -13,7 +13,7 @@ import "net/http"
 // @Success 200
 // @Failure 400 {object} response.Response
 // @Failure 500 {object} response.Response
-// @Router /api/v1/components/{id} [put]
+// @Router /api/v1/components/{id} [patch]
 func (h *ComponentHandler) Update() http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 	}

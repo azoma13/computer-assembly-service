@@ -161,3 +161,31 @@ tasks:
           {
             CLI_ARGS: 'sh -c "BUF_INSECURE=true buf mod update && buf generate --path shared/proto/payment/v1"'
           }
+  compose:
+    desc: 'Запуск всех сервисов'
+    cmds:
+      - echo "- Started docker compose for component, payment, order"
+      - task: compose:component
+      - task: compose:payment
+      - task: compose:order
+
+  compose:component:
+    desc: 'Запуск сервиса компонентов'
+    dir: component
+    cmds:
+      - echo "- Started docker compose for component"
+      - docker compose up --build -d
+
+  compose:payment:
+    desc: 'Запуск сервиса компонентов'
+    dir: payment
+    cmds:
+      - echo "- Started docker compose for payment"
+      - docker compose up --build -d
+
+  compose:order:
+    desc: 'Запуск сервиса компонентов'
+    dir: order
+    cmds:
+      - echo "- Started docker compose for order"
+      - docker compose up --build -d

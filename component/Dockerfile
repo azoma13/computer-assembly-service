@@ -17,5 +17,4 @@ COPY --from=builder /src/comp ./comp
 COPY --from=builder /src/config ./config
 COPY --from=builder /src/.env ./.env
 # COPY --from=builder /src/docs ./docs
-EXPOSE 8080
 CMD ["./comp"] 
