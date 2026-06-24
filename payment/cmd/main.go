@@ -1,4 +1,4 @@
-package cmd
+package main
 
 import "github.com/azoma13/computer-assembly-service/payment/internal/app"
 

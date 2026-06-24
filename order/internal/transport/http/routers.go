@@ -31,14 +31,13 @@ func NewRouter(logger *zerolog.Logger, r *chi.Mux, handler *Handler, addr string
 	}))
 
 	// swagger docs
-	r.Get("/swagger/*",
-		httpSwagger.Handler(
-			httpSwagger.URL(addr+"/swagger/doc.json"),
-		))
+	r.Get("/swagger/*", httpSwagger.Handler(
+		httpSwagger.URL("/swagger/doc.json"),
+	))
 
 	r.Get("/api/v1/components/{id}", handler.component.ByID())
 	r.Post("/api/v1/components/create", handler.component.Create())
 	r.Delete("/api/v1/components/{id}", handler.component.Delete())
 	r.Get("/api/v1/components", handler.component.List())
-	r.Patch("/api/v1/components/{id} ", handler.component.Update())
+	r.Patch("/api/v1/components/{id}", handler.component.Update())
 }

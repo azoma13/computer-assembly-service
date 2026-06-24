@@ -15,7 +15,7 @@ import (
 // @Tags component
 // @Accept json
 // @Produce json
-// @Param id path int64 true "Component ID"
+// @Param id path string true "Component ID"
 // @Success 200
 // @Failure 400 {object} response.Response
 // @Failure 500 {object} response.Response

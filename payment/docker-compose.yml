@@ -9,3 +9,4 @@ services:
     ports:
       - '${GRPC_PORT}:50052'
     restart: unless-stopped
+

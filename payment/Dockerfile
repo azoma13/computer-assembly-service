@@ -8,14 +8,13 @@ RUN apk update && apk add --no-cache git ca-certificates && update-ca-certificat
 COPY payment/ ./
 
 # RUN swag init -g ./cmd/main.go --pd
-RUN CGO_ENABLED=0 GOOS=linux go build -o payments ./cmd/main.go
+RUN CGO_ENABLED=0 GOOS=linux go build -o pay ./cmd/main.go
 
 FROM alpine:latest
 RUN apk add --no-cache
 WORKDIR /app
-COPY --from=builder /src/payments ./payments
+COPY --from=builder /src/pay ./pay
 COPY --from=builder /src/config ./config
 COPY --from=builder /src/.env ./.env
 # COPY --from=builder /src/docs ./docs
-RUN chmod +x payments
-CMD ["./payments"] 
+CMD ["./pay"] 

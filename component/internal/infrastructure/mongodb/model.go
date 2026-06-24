@@ -14,14 +14,14 @@ type Component struct {
 	Name          string              `bson:"name"`
 	Description   string              `bson:"description"`
 	Price         float64             `bson:"price"`
-	QuantityStock int64               `bson:"quantity_stock"`
+	QuantityStock int64               `bson:"quantitystock"`
 	Category      Category            `bson:"category"`
 	Dimensions    Dimensions          `bson:"dimensions"`
 	Manufacturer  Manufacturer        `bson:"manufacturer"`
 	Tags          []string            `bson:"tags"`
 	Metadata      map[string]Metadata `bson:"metadata"`
-	CreatedAt     time.Time           `bson:"created_at"`
-	UpdatedAt     *time.Time          `bson:"updated_at,omitempty"`
+	CreatedAt     time.Time           `bson:"createdat"`
+	UpdatedAt     *time.Time          `bson:"updatedat,omitempty"`
 }
 
 type Category string

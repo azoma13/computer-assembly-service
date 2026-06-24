@@ -18,8 +18,8 @@ import (
 // @Tags component
 // @Accept json
 // @Produce json
-// @Param request body CreateRequest true "тело запроса"
-// @Success 200 {object} CreateResponse
+// @Param request body model.Component true "тело запроса"
+// @Success 201 {object} model.CreateComponentResponse
 // @Failure 400 {object} response.Response
 // @Failure 500 {object} response.Response
 // @Router /api/v1/components/create [post]
@@ -41,14 +41,14 @@ func (h *ComponentHandler) Create() http.HandlerFunc {
 			}
 		}
 
-		res, err := h.useCase.ExecuteCreate(r.Context(), converter.RequestToDomain(&req))
+		uuid, err := h.useCase.ExecuteCreate(r.Context(), converter.RequestToDomain(&req))
 		if err != nil {
-			h.logger.Err(err).Msg("ошибка при добавлении нового компонента")
 			w.WriteHeader(http.StatusInternalServerError)
 			render.JSON(w, r, response.Error("failed to create new component"))
 			return
 		}
 
-		render.JSON(w, r, res)
+		w.WriteHeader(http.StatusCreated)
+		render.JSON(w, r, model.CreateComponentResponse{UUID: uuid})
 	}
 }

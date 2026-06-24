@@ -15,7 +15,7 @@ import (
 
 	"github.com/azoma13/computer-assembly-service/component/internal/config"
 	"github.com/azoma13/computer-assembly-service/component/internal/infrastructure/mongodb"
-	v1 "github.com/azoma13/computer-assembly-service/component/internal/transport/grpc/v1/component"
+	v1 "github.com/azoma13/computer-assembly-service/component/internal/transport/grpc/component/v1"
 	"github.com/azoma13/computer-assembly-service/component/internal/usecase"
 	grpcserver "github.com/azoma13/computer-assembly-service/shared/grpcserver"
 	mongodbPkg "github.com/azoma13/computer-assembly-service/shared/mongodb"

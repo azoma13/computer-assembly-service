@@ -8,7 +8,7 @@ import "net/http"
 // @Tags component
 // @Accept json
 // @Produce json
-// @Success 200 {object} GetResponse
+// @Success 200
 // @Failure 400 {object} response.Response
 // @Failure 500 {object} response.Response
 // @Router /api/v1/components [get]

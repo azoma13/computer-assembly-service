@@ -140,7 +140,7 @@ tasks:
     cmds:
       - echo "- Generate OpenAPI spec"
       - task: tools:run
-        vars: { CLI_ARGS: "sh -c 'swag init -g cmd/main.go --pd'" }
+        vars: { CLI_ARGS: "sh -c 'swag init --generalInfo order/cmd/main.go --parseDependency -output order/docs'" }
 
   proto:gen-component:
     desc: 'Генерацию go файлов по proto для сервиса компонент'
@@ -189,3 +189,32 @@ tasks:
     cmds:
       - echo "- Started docker compose for order"
       - docker compose up --build -d
+
+  compose:down:
+    desc: 'Отключить все сервисов'
+    cmds:
+      - echo "- Down docker compose for component, payment, order"
+      - task: compose:component-down
+      - task: compose:payment-down
+      - task: compose:order-down
+
+  compose:component-down:
+    desc: 'Отключить сервис компонентов'
+    dir: component
+    cmds:
+      - echo "- Down docker compose for component"
+      - docker compose down
+
+  compose:payment-down:
+    desc: 'Отключить сервис компонентов'
+    dir: payment
+    cmds:
+      - echo "- Down docker compose for payment"
+      - docker compose down
+
+  compose:order-down:
+    desc: 'Отключить сервис компонентов'
+    dir: order
+    cmds:
+      - echo "- Down docker compose for order"
+      - docker compose down

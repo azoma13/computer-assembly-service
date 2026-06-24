@@ -4,3 +4,4 @@ config.yaml
 secrets
 /shared/pkg/proto
 buf.lock
+docs

@@ -8,6 +8,7 @@ import (
 	"google.golang.org/grpc/status"
 
 	componentDomain "github.com/azoma13/computer-assembly-service/component/internal/domain/component"
+	"github.com/azoma13/computer-assembly-service/component/internal/transport/grpc/converter"
 	componentV1 "github.com/azoma13/computer-assembly-service/shared/pkg/proto/component"
 )
 
@@ -21,6 +22,6 @@ func (s *serverAPI) ByID(ctx context.Context, req *componentV1.ByIDRequest) (*co
 	}
 
 	return &componentV1.ByIDResponse{
-		Component: ComponentToProto(component),
+		Component: converter.ComponentToProto(component),
 	}, nil
 }

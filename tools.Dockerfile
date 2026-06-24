@@ -15,8 +15,8 @@ ENV GOLANGCI_LINT_VERSION=2.9.0
 ENV TASK_VERSION=3.48.0
 # https://github.com/daixiang0/gci/releases
 ENV GCI_VERSION=0.14.0
-# https://github.com/swaggo/gin-swagger/releases
-ENV SWAG_VERSION=1.6.6
+# https://github.com/swaggo/swag/releases
+ENV SWAG_VERSION=1.16.6
 # https://github.com/protocolbuffers/protobuf/releases
 ENV PROTOC_VERSION=35.0
 # https://pkg.go.dev/google.golang.org/protobuf?tab=versions

@@ -1,36 +1,37 @@
 package convertor
 
 import (
+	"google.golang.org/protobuf/types/known/timestamppb"
+
 	componentDomain "github.com/azoma13/computer-assembly-service/order/internal/domain/component"
 	orderDomain "github.com/azoma13/computer-assembly-service/order/internal/domain/order"
 	componentV1 "github.com/azoma13/computer-assembly-service/shared/pkg/proto/component"
 	paymentV1 "github.com/azoma13/computer-assembly-service/shared/pkg/proto/payment"
-	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
 var categoryMappingGrpc = map[componentV1.Category]componentDomain.Category{
-	componentV1.Category_CATEGORY_UNSPECIFIED: componentDomain.CategoryUnspecified,
-	componentV1.Category_CATEGORY_MOTHERBOARD: componentDomain.CategoryMotherboard,
-	componentV1.Category_CATEGORY_CPU:         componentDomain.CategoryCpu,
-	componentV1.Category_CATEGORY_CPU_COOLER:  componentDomain.CategoryCpuCooler,
+	componentV1.Category_CATEGORY_UNSPECIFIED:  componentDomain.CategoryUnspecified,
+	componentV1.Category_CATEGORY_MOTHERBOARD:  componentDomain.CategoryMotherboard,
+	componentV1.Category_CATEGORY_CPU:          componentDomain.CategoryCpu,
+	componentV1.Category_CATEGORY_CPU_COOLER:   componentDomain.CategoryCpuCooler,
 	componentV1.Category_CATEGORY_POWER_SUPPLY: componentDomain.CategoryPsu,
-	componentV1.Category_CATEGORY_SSD:         componentDomain.CategorySsd,
-	componentV1.Category_CATEGORY_HDD:         componentDomain.CategoryHhd,
-	componentV1.Category_CATEGORY_RAM:         componentDomain.CategoryRam,
-	componentV1.Category_CATEGORY_GPU:         componentDomain.CategoryVideoCard,
-	componentV1.Category_CATEGORY_CASE:        componentDomain.CategoryCase,
+	componentV1.Category_CATEGORY_SSD:          componentDomain.CategorySsd,
+	componentV1.Category_CATEGORY_HDD:          componentDomain.CategoryHhd,
+	componentV1.Category_CATEGORY_RAM:          componentDomain.CategoryRam,
+	componentV1.Category_CATEGORY_GPU:          componentDomain.CategoryVideoCard,
+	componentV1.Category_CATEGORY_CASE:         componentDomain.CategoryCase,
 }
 
 func ComponentGrpcToDomain(component *componentV1.Component) *componentDomain.Component {
 	res := &componentDomain.Component{
-		UUID: component.Uuid,
-		Name: component.Name,
-		Description: component.Description,
-		Price: component.Price,
+		UUID:          component.Uuid,
+		Name:          component.Name,
+		Description:   component.Description,
+		Price:         component.Price,
 		QuantityStock: component.QuantityStock,
-		Category: mapGrpcCategoryToDomain(component.Category),
-		Tags: append([]string{}, component.Tags...),
-		Metadata: convertGrpcMetadataToDomain(component.Metadata),
+		Category:      mapGrpcCategoryToDomain(component.Category),
+		Tags:          append([]string{}, component.Tags...),
+		Metadata:      convertGrpcMetadataToDomain(component.Metadata),
 	}
 
 	if component.Dimensions != nil {
@@ -58,7 +59,7 @@ func ComponentGrpcToDomain(component *componentV1.Component) *componentDomain.Co
 	if component.CreatedAt != nil {
 		res.CreatedAt = component.CreatedAt.AsTime()
 	}
-	return &componentDomain.Component{}
+	return res
 }
 
 func mapGrpcCategoryToDomain(cat componentV1.Category) componentDomain.Category {
@@ -163,29 +164,29 @@ func mapDomainCategoryToGrpc(cat componentDomain.Category) componentV1.Category 
 }
 
 func convertDomainMetadataToGrpc(domainMeta map[string]componentDomain.Metadata) map[string]*componentV1.Value {
-    if domainMeta == nil {
-        return nil
-    }
-    grpcMeta := make(map[string]*componentV1.Value, len(domainMeta))
-    for key, val := range domainMeta {
-        grpcMeta[key] = convertDomainValueToGrpc(val)
-    }
-    return grpcMeta
+	if domainMeta == nil {
+		return nil
+	}
+	grpcMeta := make(map[string]*componentV1.Value, len(domainMeta))
+	for key, val := range domainMeta {
+		grpcMeta[key] = convertDomainValueToGrpc(val)
+	}
+	return grpcMeta
 }
 
 func convertDomainValueToGrpc(val componentDomain.Metadata) *componentV1.Value {
-    v := &componentV1.Value{}
-    switch {
-    case val.StringValue != nil:
-        v.Kind = &componentV1.Value_StringValue{StringValue: *val.StringValue}
-    case val.Int64Value != nil:
-        v.Kind = &componentV1.Value_Int64Value{Int64Value: *val.Int64Value}
-    case val.DoubleValue != nil:
-        v.Kind = &componentV1.Value_DoubleValue{DoubleValue: *val.DoubleValue}
-    case val.BoolValue != nil:
-        v.Kind = &componentV1.Value_BoolValue{BoolValue: *val.BoolValue}
-    }
-    return v
+	v := &componentV1.Value{}
+	switch {
+	case val.StringValue != nil:
+		v.Kind = &componentV1.Value_StringValue{StringValue: *val.StringValue}
+	case val.Int64Value != nil:
+		v.Kind = &componentV1.Value_Int64Value{Int64Value: *val.Int64Value}
+	case val.DoubleValue != nil:
+		v.Kind = &componentV1.Value_DoubleValue{DoubleValue: *val.DoubleValue}
+	case val.BoolValue != nil:
+		v.Kind = &componentV1.Value_BoolValue{BoolValue: *val.BoolValue}
+	}
+	return v
 }
 
 func DomainToGrpcComponentFilter(filter componentDomain.FilterComponent) *componentV1.FilterComponents {
@@ -196,27 +197,26 @@ func DomainToGrpcComponentFilter(filter componentDomain.FilterComponent) *compon
 	}
 
 	return &componentV1.FilterComponents{
-		Uuids: filter.UUIDs,
-		Names: filter.Names,
-		MinPrice: filter.MinPrice,
-		MaxPrice: filter.MaxPrice,
-		QuantityStock: filter.QuantityStock,
-		Categories: categories,
+		Uuids:                 filter.UUIDs,
+		Names:                 filter.Names,
+		MinPrice:              filter.MinPrice,
+		MaxPrice:              filter.MaxPrice,
+		QuantityStock:         filter.QuantityStock,
+		Categories:            categories,
 		ManufacturerCountries: filter.ManufacturerCountries,
-		Tags: filter.Tags,
+		Tags:                  filter.Tags,
 	}
 }
 
-
 func MapDomainPaymentMethodToGrpc(method orderDomain.PaymentMethod) paymentV1.PaymentMethod {
-    switch method {
-    case orderDomain.PaymentMethodCard:
-        return paymentV1.PaymentMethod_PAYMENT_METHOD_CARD
-    case orderDomain.PaymentMethodCash:
-        return paymentV1.PaymentMethod_PAYMENT_METHOD_CASH
-    case orderDomain.PaymentMethodSbp:
-        return paymentV1.PaymentMethod_PAYMENT_METHOD_SBP
-    default:
-        return paymentV1.PaymentMethod_PAYMENT_METHOD_UNDEFINED
-    }
+	switch method {
+	case orderDomain.PaymentMethodCard:
+		return paymentV1.PaymentMethod_PAYMENT_METHOD_CARD
+	case orderDomain.PaymentMethodCash:
+		return paymentV1.PaymentMethod_PAYMENT_METHOD_CASH
+	case orderDomain.PaymentMethodSbp:
+		return paymentV1.PaymentMethod_PAYMENT_METHOD_SBP
+	default:
+		return paymentV1.PaymentMethod_PAYMENT_METHOD_UNDEFINED
+	}
 }

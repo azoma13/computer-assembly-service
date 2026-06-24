@@ -7,6 +7,7 @@ import (
 	"github.com/go-chi/render"
 
 	"github.com/azoma13/computer-assembly-service/order/internal/transport/converter"
+	_ "github.com/azoma13/computer-assembly-service/order/internal/transport/model"
 	response "github.com/azoma13/computer-assembly-service/shared/api"
 )
 
@@ -16,8 +17,8 @@ import (
 // @Tags component
 // @Accept json
 // @Produce json
-// @Param id path int64 true "Component ID"
-// @Success 200 {object} ByIDResponse
+// @Param id path string true "Component ID"
+// @Success 200 {object} model.Component
 // @Failure 400 {object} response.Response
 // @Failure 404 {object} response.Response
 // @Failure 500 {object} response.Response

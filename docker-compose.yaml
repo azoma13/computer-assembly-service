@@ -1,0 +1,91 @@
+services:
+  # Сервис компонентов
+  mongodb:
+    container_name: cas-component-mg
+    image: mongo:8.0.16
+    env_file:
+      - ./component/.env
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: ${MONGO_USERNAME}
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_PASSWORD}
+      MONGO_INITDB_DATABASE: ${MONGO_DB}
+    volumes:
+      - mg_component_data:/data/db
+    ports:
+      - '${MONGO_PORT}:27017'
+    healthcheck:
+      test:
+        [
+          'CMD-SHELL',
+          "mongosh --quiet -u ${MONGO_USERNAME} -p ${MONGO_PASSWORD} --authenticationDatabase admin --eval 'db.runCommand({ping:1})'",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  component:
+    container_name: cas-component-server
+    build:
+      context: .
+      dockerfile: component/Dockerfile
+    env_file:
+      - ./component/.env
+    volumes:
+      - ./component/secrets:/secrets
+    ports:
+      - '${GRPC_PORT}:50051'
+    depends_on:
+      - mongodb
+    restart: unless-stopped
+
+  # Сервис заказов
+  postgres:
+    image: postgres:17-alpine
+    container_name: cas-order-pg
+    env_file:
+      - ./order/.env
+    volumes:
+      - pg_oder_data:/var/lib/postgresql/data
+    ports:
+      - '${POSTGRES_PORT:-5433}:5432'
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  order:
+    container_name: cas-order-server
+    build:
+      context: .
+      dockerfile: order/Dockerfile
+    env_file:
+      - ./order/.env
+    environment:
+      POSTGRES_PORT: 5432
+    ports:
+      - '${HTTP_PORT:-8080}:8080'
+    volumes:
+      - uploads_data:/app/uploads
+    depends_on:
+      - postgres
+    restart: unless-stopped
+
+  # Платёжный сервис
+  payment:
+    container_name: cas-payment-server
+    build:
+      context: .
+      dockerfile: payment/Dockerfile
+    env_file:
+      - ./payment/.env
+    ports:
+      - '${PAYMENT_GRPC_PORT}:50052'
+    restart: unless-stopped
+
+volumes:
+  mg_component_data:
+  pg_oder_data:
+  uploads_data:

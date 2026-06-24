@@ -1,5 +1,9 @@
 package model
 
+type CreateComponentResponse struct {
+	UUID string `json:"uuid"`
+}
+
 type (
 	Component struct {
 		UUID          string              `json:"uuid"`

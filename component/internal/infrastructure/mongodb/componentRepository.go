@@ -57,17 +57,12 @@ func (r *ComponentRepository) ByID(ctx context.Context, uuid string) (componentD
 func (r *ComponentRepository) Create(ctx context.Context, component componentDomain.Component) (string, error) {
 	fn := "component.internal.infrastructure.mongodb.Create"
 
-	insertResult, err := r.collection.InsertOne(ctx, component)
+	_, err := r.collection.InsertOne(ctx, component)
 	if err != nil {
 		return "", fmt.Errorf("%s: %w", fn, err)
 	}
 
-	id, ok := insertResult.InsertedID.(bson.ObjectID)
-	if !ok {
-		return "", fmt.Errorf("%s: unexpected type of InsertedID: %T", fn, insertResult.InsertedID)
-	}
-
-	return id.Hex(), nil
+	return component.UUID, nil
 }
 
 func (r *ComponentRepository) Delete(ctx context.Context, uuid string) error {

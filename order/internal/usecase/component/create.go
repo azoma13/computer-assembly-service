@@ -3,6 +3,8 @@ package component
 import (
 	"context"
 
+	"github.com/google/uuid"
+
 	componentDomain "github.com/azoma13/computer-assembly-service/order/internal/domain/component"
 )
 
@@ -10,11 +12,12 @@ func (uc *UseCaseComponent) ExecuteCreate(ctx context.Context, component compone
 	fn := "internal.usecase.component.create"
 	logs := uc.logger.Error().Str("fn", fn)
 
-	componentUUID, err := uc.componentClient.Create(ctx, &component) 
+	component.UUID = uuid.New().String()
+	componentUUID, err := uc.componentClient.Create(ctx, &component)
 	if err != nil {
 		logs.Str("error", err.Error()).Msg("failed to create component")
 		return "", err
 	}
 
-	return componentUUID, nil 
+	return componentUUID, nil
 }
