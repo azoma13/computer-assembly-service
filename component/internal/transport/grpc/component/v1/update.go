@@ -14,11 +14,12 @@ import (
 )
 
 func (s *serverAPI) Update(ctx context.Context, req *componentV1.UpdateRequest) (*emptypb.Empty, error) {
-	if err := s.componentUC.Update.Execute(ctx, req.Uuid, converter.ProtoToComponent(req.Component)); err != nil {
+	err := s.componentUC.Update.Execute(ctx, req.Uuid, converter.ProtoToComponent(req.GetComponent()))
+	if err != nil {
 		if errors.Is(err, componentDomain.ErrComponentNotFound) {
 			return nil, status.Errorf(codes.NotFound, "component not found: uuid{%s}", req.Uuid)
 		}
-		return nil, status.Errorf(codes.Internal, "internal error component server")
+		return nil, status.Errorf(codes.Internal, "internal error")
 	}
 
 	return &emptypb.Empty{}, nil

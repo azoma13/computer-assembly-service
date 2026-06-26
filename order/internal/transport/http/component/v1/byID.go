@@ -18,7 +18,7 @@ import (
 // @Accept json
 // @Produce json
 // @Param id path string true "Component ID"
-// @Success 200 {object} model.Component
+// @Success 200 {object} model.ByIDComponentResponse
 // @Failure 400 {object} response.Response
 // @Failure 404 {object} response.Response
 // @Failure 500 {object} response.Response
@@ -27,9 +27,9 @@ func (h *ComponentHandler) ByID() http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		uuid := chi.URLParam(r, "id")
 		if uuid == "" {
-			h.logger.Error().Str("error", "id value not passed").Msg("invalid article id")
+			h.logger.Error().Str("error", "id value not passed").Msg("invalid component id")
 			w.WriteHeader(http.StatusBadRequest)
-			render.JSON(w, r, response.Error("invalid article id"))
+			render.JSON(w, r, response.Error("invalid component id"))
 
 			return
 		}
@@ -39,9 +39,12 @@ func (h *ComponentHandler) ByID() http.HandlerFunc {
 			h.logger.Err(err).Msg("ошибка при получении компонента по его uuid")
 			w.WriteHeader(http.StatusInternalServerError)
 			render.JSON(w, r, response.Error("failed to get component by uuid"))
+
 			return
 		}
 
-		render.JSON(w, r, converter.DomainToResponse(res))
+		render.JSON(w, r, converter.DomainToResponseByID(res))
 	}
 }
+
+// TODO: реализовать правильно возврат ошибок

@@ -12,7 +12,7 @@ import (
 func (c *ComponentClient) Create(ctx context.Context, component *componentDomain.Component) (string, error) {
 	fn := "internal.client.grpc.component.v1.create"
 
-	resp, err := c.client.Create(ctx, &componentV1.CreateRequest{Component: convertor.DomainToGrpcComponent(component)})
+	resp, err := c.client.Create(ctx, &componentV1.CreateRequest{Component: converter.DomainToGrpcComponent(component)})
 	if err != nil {
 		return "", fmt.Errorf("%s: %w", fn, err)
 	}

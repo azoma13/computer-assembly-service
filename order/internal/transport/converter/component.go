@@ -1,11 +1,14 @@
 package converter
 
 import (
+	"fmt"
+
 	componentDomain "github.com/azoma13/computer-assembly-service/order/internal/domain/component"
 	"github.com/azoma13/computer-assembly-service/order/internal/transport/model"
+	componentV1 "github.com/azoma13/computer-assembly-service/shared/pkg/proto/component"
 )
 
-func DomainToResponse(comp *componentDomain.Component) model.Component {
+func DomainToResponseByID(comp *componentDomain.Component) model.ByIDComponentResponse {
 	metadata := make(map[string]model.Metadata, len(comp.Metadata))
 	for key, val := range comp.Metadata {
 		switch {
@@ -26,7 +29,7 @@ func DomainToResponse(comp *componentDomain.Component) model.Component {
 		}
 	}
 
-	return model.Component{
+	return model.ByIDComponentResponse{
 		UUID:          comp.UUID,
 		Name:          comp.Name,
 		Description:   comp.Description,
@@ -49,7 +52,7 @@ func DomainToResponse(comp *componentDomain.Component) model.Component {
 	}
 }
 
-func RequestToDomain(comp *model.Component) componentDomain.Component {
+func CreateRequestToDomain(comp *model.CreateComponentRequest) componentDomain.Component {
 	metadata := make(map[string]componentDomain.Metadata, len(comp.Metadata))
 	for key, val := range comp.Metadata {
 		switch {
@@ -91,4 +94,48 @@ func RequestToDomain(comp *model.Component) componentDomain.Component {
 		Tags:     comp.Tags,
 		Metadata: metadata,
 	}
+}
+
+func DimensionsToModel(dims model.Dimensions) *componentDomain.Dimensions {
+	return &componentDomain.Dimensions{
+		Height: dims.Height,
+		Length: dims.Length,
+		Width:  dims.Width,
+		Weight: dims.Weight,
+	}
+}
+
+func ManufacturerToModel(man model.Manufacturer) *componentDomain.Manufacturer {
+	return &componentDomain.Manufacturer{
+		Name:    man.Name,
+		Country: man.Country,
+		Website: man.Website,
+	}
+}
+
+func CategoryToProto(category string) (componentV1.Category, error) {
+	if val, ok := componentV1.Category_value[category]; ok {
+		return componentV1.Category(val), nil
+	}
+	return componentV1.Category_CATEGORY_UNSPECIFIED, fmt.Errorf("unknown category: %s", category)
+}
+
+func MetadataToProto(metaMap map[string]model.Metadata) (map[string]*componentV1.Value, error) {
+	result := make(map[string]*componentV1.Value, len(metaMap))
+	for k, v := range metaMap {
+		val := &componentV1.Value{}
+		if v.StringValue != nil {
+			val.Kind = &componentV1.Value_StringValue{StringValue: *v.StringValue}
+		} else if v.Int64Value != nil {
+			val.Kind = &componentV1.Value_Int64Value{Int64Value: *v.Int64Value}
+		} else if v.DoubleValue != nil {
+			val.Kind = &componentV1.Value_DoubleValue{DoubleValue: *v.DoubleValue}
+		} else if v.BoolValue != nil {
+			val.Kind = &componentV1.Value_BoolValue{BoolValue: *v.BoolValue}
+		} else {
+			continue
+		}
+		result[k] = val
+	}
+	return result, nil
 }

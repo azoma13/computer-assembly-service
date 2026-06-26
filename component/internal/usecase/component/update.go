@@ -25,12 +25,9 @@ func NewUpdateUseCase(
 
 func (uc *UpdateUseCase) Execute(ctx context.Context, uuid string, component componentDomain.Component) error {
 	fn := "component.internal.usecase.component.update"
-	logs := uc.logger.Error().Str("fn", fn)
-
 	if err := uc.componentRepo.Update(ctx, uuid, component); err != nil {
-		logs.Str("error", err.Error()).Msg("failed to update component")
+		uc.logger.Error().Str("fn", fn).Err(err).Msg("failed to update component")
 		return err
 	}
-
 	return nil
 }

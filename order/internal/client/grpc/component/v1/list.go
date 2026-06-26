@@ -12,14 +12,14 @@ import (
 func (c *ComponentClient) List(ctx context.Context, filter componentDomain.FilterComponent) ([]*componentDomain.Component, error) {
 	fn := "internal.client.grpc.component.v1.list"
 
-	res, err := c.client.List(ctx, &componentV1.ListRequest{Filter: convertor.DomainToGrpcComponentFilter(filter)})
+	res, err := c.client.List(ctx, &componentV1.ListRequest{Filter: converter.DomainToGrpcComponentFilter(filter)})
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", fn, err)
 	}
 
 	components := make([]*componentDomain.Component, 0, len(res.Components))
 	for _, comp := range res.Components {
-		components = append(components, convertor.ComponentGrpcToDomain(comp))
+		components = append(components, converter.ComponentGrpcToDomain(comp))
 	}
 
 	return components, nil

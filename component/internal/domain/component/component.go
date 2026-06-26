@@ -58,8 +58,14 @@ type Metadata struct {
 }
 
 type FilterComponents struct {
+	Page                  int64
+	PerPage               int64
+	Search                string
 	Uuids                 []string
 	Names                 []string
+	MinPrice              float64
+	MaxPrice              float64
+	MinQuantityStock      int64
 	Categories            []Category
 	ManufacturerCountries []string
 	Tags                  []string

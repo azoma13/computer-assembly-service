@@ -1,6 +1,8 @@
 package component
 
-import "context"
+import (
+	"context"
+)
 
 //nolint:revive // ComponentRepository более читаемо
 type ComponentRepository interface {
@@ -8,5 +10,5 @@ type ComponentRepository interface {
 	Create(ctx context.Context, component Component) (string, error)
 	Delete(ctx context.Context, uuid string) error
 	List(ctx context.Context, filter FilterComponents) ([]Component, error)
-	Update(ctx context.Context, uuid string, comp Component) error
+	Update(ctx context.Context, uuid string, component Component) error
 }

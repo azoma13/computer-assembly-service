@@ -18,14 +18,14 @@ import (
 // @Tags component
 // @Accept json
 // @Produce json
-// @Param request body model.Component true "тело запроса"
+// @Param request body model.CreateComponentRequest true "тело запроса"
 // @Success 201 {object} model.CreateComponentResponse
 // @Failure 400 {object} response.Response
 // @Failure 500 {object} response.Response
 // @Router /api/v1/components/create [post]
 func (h *ComponentHandler) Create() http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		var req model.Component
+		var req model.CreateComponentRequest
 		if err := render.Decode(r, &req); err != nil {
 			w.WriteHeader(http.StatusBadRequest)
 			render.JSON(w, r, response.BadRequest("bad request"))
@@ -41,7 +41,7 @@ func (h *ComponentHandler) Create() http.HandlerFunc {
 			}
 		}
 
-		uuid, err := h.useCase.ExecuteCreate(r.Context(), converter.RequestToDomain(&req))
+		uuid, err := h.useCase.ExecuteCreate(r.Context(), converter.CreateRequestToDomain(&req))
 		if err != nil {
 			w.WriteHeader(http.StatusInternalServerError)
 			render.JSON(w, r, response.Error("failed to create new component"))

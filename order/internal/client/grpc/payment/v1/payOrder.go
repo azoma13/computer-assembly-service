@@ -15,7 +15,7 @@ func (c *PaymentClient) PayOrder(ctx context.Context, orderUUID, userUUID string
 	req := &paymentV1.PayOrderRequest{
 		OrderUuid:     orderUUID,
 		UserUuid:      userUUID,
-		PaymentMethod: convertor.MapDomainPaymentMethodToGrpc(paymentMethod),
+		PaymentMethod: converter.MapDomainPaymentMethodToGrpc(paymentMethod),
 	}
 
 	res, err := c.client.PayOrder(ctx, req)

@@ -4,18 +4,30 @@ import (
 	"context"
 	"fmt"
 
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
+
 	"github.com/azoma13/computer-assembly-service/order/internal/client/converter"
-	"github.com/azoma13/computer-assembly-service/order/internal/domain/component"
+	componentDomain "github.com/azoma13/computer-assembly-service/order/internal/domain/component"
 	componentV1 "github.com/azoma13/computer-assembly-service/shared/pkg/proto/component"
 )
 
-func (c *ComponentClient) Update(ctx context.Context, component *component.Component) error {
+func (c *ComponentClient) Update(ctx context.Context, uuid string, updateComponent *componentDomain.Component) error {
 	fn := "internal.client.grpc.component.v1.update"
 
-	_, err := c.client.Update(ctx, &componentV1.UpdateRequest{Uuid: component.UUID, Component: convertor.DomainToGrpcComponent(component)})
-	if err != nil {
-		return fmt.Errorf("%s: %w", fn, err)
+	req := &componentV1.UpdateRequest{
+		Uuid:      uuid,
+		Component: converter.DomainToGrpcComponent(updateComponent),
 	}
 
+	_, err := c.client.Update(ctx, req)
+	if err != nil {
+		if st, ok := status.FromError(err); ok {
+			if st.Code() == codes.NotFound {
+				return componentDomain.ErrComponentNotFound
+			}
+		}
+		return fmt.Errorf("%s: %w", fn, err)
+	}
 	return nil
 }

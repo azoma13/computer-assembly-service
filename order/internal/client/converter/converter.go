@@ -1,4 +1,4 @@
-package convertor
+package converter
 
 import (
 	"google.golang.org/protobuf/types/known/timestamppb"
@@ -201,7 +201,7 @@ func DomainToGrpcComponentFilter(filter componentDomain.FilterComponent) *compon
 		Names:                 filter.Names,
 		MinPrice:              filter.MinPrice,
 		MaxPrice:              filter.MaxPrice,
-		QuantityStock:         filter.QuantityStock,
+		QuantityStock:         filter.MinQuantityStock,
 		Categories:            categories,
 		ManufacturerCountries: filter.ManufacturerCountries,
 		Tags:                  filter.Tags,

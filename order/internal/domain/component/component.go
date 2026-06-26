@@ -5,16 +5,16 @@ import "time"
 type Category string
 
 const (
-    CategoryUnspecified Category = "Не указано"
-    CategoryMotherboard Category = "Материнская плата"
-    CategoryCpu         Category = "Процессор"
-    CategoryCpuCooler   Category = "Кулер для процессора"
-    CategoryPsu         Category = "Блок питания"
-    CategorySsd         Category = "SSD"
-    CategoryHhd         Category = "HDD"
-    CategoryRam         Category = "Оперативная память"
-    CategoryVideoCard   Category = "Видеокарта"
-    CategoryCase        Category = "Корпус"
+	CategoryUnspecified Category = "Не указано"
+	CategoryMotherboard Category = "Материнская плата"
+	CategoryCpu         Category = "Процессор"
+	CategoryCpuCooler   Category = "Кулер для процессора"
+	CategoryPsu         Category = "Блок питания"
+	CategorySsd         Category = "SSD"
+	CategoryHhd         Category = "HDD"
+	CategoryRam         Category = "Оперативная память"
+	CategoryVideoCard   Category = "Видеокарта"
+	CategoryCase        Category = "Корпус"
 )
 
 type (
@@ -54,11 +54,14 @@ type (
 	}
 
 	FilterComponent struct {
+		Page                  int64
+		PerPage               int64
+		Search                string
 		UUIDs                 []string
 		Names                 []string
 		MinPrice              float64
 		MaxPrice              float64
-		QuantityStock         int64
+		MinQuantityStock      int64
 		Categories            []Category
 		ManufacturerCountries []string
 		Tags                  []string

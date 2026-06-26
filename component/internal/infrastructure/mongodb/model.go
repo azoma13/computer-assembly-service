@@ -14,14 +14,14 @@ type Component struct {
 	Name          string              `bson:"name"`
 	Description   string              `bson:"description"`
 	Price         float64             `bson:"price"`
-	QuantityStock int64               `bson:"quantitystock"`
+	QuantityStock int64               `bson:"quantity stock"`
 	Category      Category            `bson:"category"`
 	Dimensions    Dimensions          `bson:"dimensions"`
 	Manufacturer  Manufacturer        `bson:"manufacturer"`
 	Tags          []string            `bson:"tags"`
 	Metadata      map[string]Metadata `bson:"metadata"`
-	CreatedAt     time.Time           `bson:"createdat"`
-	UpdatedAt     *time.Time          `bson:"updatedat,omitempty"`
+	CreatedAt     time.Time           `bson:"created_at"`
+	UpdatedAt     *time.Time          `bson:"updated_at,omitempty"`
 }
 
 type Category string
@@ -118,6 +118,68 @@ func ComponentMetadataToModel(metadata map[string]Metadata) map[string]component
 			DoubleValue: v.DoubleValue,
 			BoolValue:   v.BoolValue,
 		}
+	}
+	return result
+}
+
+func ModelToComponent(comp componentDomain.Component) Component {
+	return Component{
+		ID:            comp.ID,
+		UUID:          comp.UUID,
+		Name:          comp.Name,
+		Description:   comp.Description,
+		Price:         comp.Price,
+		QuantityStock: comp.QuantityStock,
+		Category:      Category(comp.Category),
+		Dimensions:    ModelToDimensions(comp.Dimensions),
+		Manufacturer:  ModelToManufacturer(comp.Manufacturer),
+		Tags:          comp.Tags,
+		Metadata:      ModelToMetadata(comp.Metadata),
+		CreatedAt:     comp.CreatedAt,
+		UpdatedAt:     comp.UpdatedAt,
+	}
+}
+
+func ModelToDimensions(dim componentDomain.Dimensions) Dimensions {
+	return Dimensions{
+		Length: dim.Length,
+		Width:  dim.Width,
+		Height: dim.Height,
+		Weight: dim.Weight,
+	}
+}
+
+func ModelToManufacturer(man componentDomain.Manufacturer) Manufacturer {
+	return Manufacturer{
+		Name:    man.Name,
+		Country: man.Country,
+		Website: man.Website,
+	}
+}
+
+func ModelToMetadata(meta map[string]componentDomain.Metadata) map[string]Metadata {
+	if meta == nil {
+		return nil
+	}
+	result := make(map[string]Metadata, len(meta))
+	for k, v := range meta {
+		result[k] = Metadata{
+			StringValue: v.StringValue,
+			Int64Value:  v.Int64Value,
+			DoubleValue: v.DoubleValue,
+			BoolValue:   v.BoolValue,
+		}
+	}
+	return result
+}
+
+func ModelToComponents(components []componentDomain.Component) []Component {
+	if components == nil {
+		return nil
+	}
+	result := make([]Component, len(components))
+	for i, comp := range components {
+		result[i] = ModelToComponent(comp)
 	}
 	return result
 }
