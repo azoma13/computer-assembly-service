@@ -2,6 +2,7 @@ package order
 
 import (
 	"time"
+
 	componentDomain "github.com/azoma13/computer-assembly-service/order/internal/domain/component"
 )
 
@@ -28,14 +29,16 @@ type PaymentStatus string
 
 type (
 	Order struct {
-		UUID          string
-		UserUUID      string
+		UUID           string
+		UserUUID       string
 		ComponentUUIDs []string
-		TotalPrice    float64
-		Payment       *Payment
-		Status        OrderStatus
-		UpdatedAt     *time.Time
-		CreatedAt     time.Time
+		TotalPrice     float64
+		Status         OrderStatus
+		UpdatedAt      *time.Time
+		CreatedAt      time.Time
+
+		Payment    *Payment
+		Components []*componentDomain.Component
 	}
 
 	Payment struct {
@@ -44,27 +47,5 @@ type (
 		PaymentAt       time.Time
 	}
 
-	PayOrderInfo struct {
-		OrderUUID     string
-		PaymentMethod *PaymentMethod
-	}
-
-	CreateOrderInfo struct {
-		UserUUID      string
-		ComponentsList []componentDomain.Component
-	}
-
-	CreateOrderData struct {
-		OrderUUID  string
-		TotalPrice float64
-		Status     OrderStatus
-		Created_at *time.Time
-	}
-
-	UpdateOrderInfo struct {
-		TotalPrice      *float64
-		TransactionUUID *string
-		PaymentMethod   *PaymentMethod
-		Status          *OrderStatus
-	}
+	OrderFilter struct{}
 )

@@ -98,6 +98,17 @@ tasks:
       - echo "Build docker image 'kst-tools'"
       - docker build -t kst-tools:latest -f tools.Dockerfile .
 
+  migrate:
+    desc: Создание миграции базы данных, в аргументах название
+    silent: true
+    cmds: 
+      - |
+        if [ -z "{{.CLI_ARGS}}" ]; then
+          echo "Ошибка: укажите название миграции" >&2
+          exit 1
+        fi
+        migrate create -ext sql -dir internal/infrastructure/sqlx/migrations -seq "{{.CLI_ARGS}}"
+        
   swagger:generate:
     desc: 'Генерация OpenAPI спецификации (swagger.json) с помощью swag'
     cmds:

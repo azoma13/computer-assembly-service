@@ -82,7 +82,6 @@ func (r *ComponentRepository) List(ctx context.Context, filter componentDomain.F
 
 	mongoFilter := bson.M{}
 
-	// 1. Поиск по подстроке (регистронезависимый) – поля name, description, tags
 	if filter.Search != "" {
 		searchRegex := bson.M{"$regex": filter.Search, "$options": "i"}
 		mongoFilter["$or"] = []bson.M{
@@ -92,7 +91,6 @@ func (r *ComponentRepository) List(ctx context.Context, filter componentDomain.F
 		}
 	}
 
-	// 2. Точные фильтры по массивам
 	if len(filter.Uuids) > 0 {
 		mongoFilter["uuid"] = bson.M{"$in": filter.Uuids}
 	}
@@ -109,7 +107,6 @@ func (r *ComponentRepository) List(ctx context.Context, filter componentDomain.F
 		mongoFilter["tags"] = bson.M{"$in": filter.Tags}
 	}
 
-	// 3. Диапазоны цен
 	if filter.MinPrice > 0 || filter.MaxPrice > 0 {
 		priceFilter := bson.M{}
 		if filter.MinPrice > 0 {
@@ -121,12 +118,10 @@ func (r *ComponentRepository) List(ctx context.Context, filter componentDomain.F
 		mongoFilter["price"] = priceFilter
 	}
 
-	// 4. Минимальное количество на складе
 	if filter.MinQuantityStock > 0 {
 		mongoFilter["quantity_stock"] = bson.M{"$gte": filter.MinQuantityStock}
 	}
 
-	// 5. Параметры пагинации
 	findOpts := options.Find()
 	if filter.PerPage > 0 {
 		findOpts.SetLimit(filter.PerPage)
@@ -135,9 +130,8 @@ func (r *ComponentRepository) List(ctx context.Context, filter componentDomain.F
 			page = 1
 		}
 		findOpts.SetSkip((page - 1) * filter.PerPage)
-	} // если PerPage <= 0 – пагинации нет, возвращаем всё
+	}
 
-	// 6. Выполнение запроса
 	cursor, err := r.collection.Find(ctx, mongoFilter, findOpts)
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", fn, err)

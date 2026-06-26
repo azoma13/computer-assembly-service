@@ -114,7 +114,6 @@ func DomainToGrpcComponent(domainComp *componentDomain.Component) *componentV1.C
 		Metadata:      convertDomainMetadataToGrpc(domainComp.Metadata),
 	}
 
-	// Dimensions
 	grpcComp.Dimensions = &componentV1.Dimensions{
 		Length: domainComp.Dimensions.Length,
 		Width:  domainComp.Dimensions.Width,
@@ -122,14 +121,12 @@ func DomainToGrpcComponent(domainComp *componentDomain.Component) *componentV1.C
 		Weight: domainComp.Dimensions.Weight,
 	}
 
-	// Manufacturer
 	grpcComp.Manufacturer = &componentV1.Manufacturer{
 		Name:    domainComp.Manufacturer.Name,
 		Country: domainComp.Manufacturer.Country,
 		Website: domainComp.Manufacturer.Website,
 	}
 
-	// Timestamps
 	if domainComp.UpdatedAt != nil {
 		grpcComp.UpdatedAt = timestamppb.New(*domainComp.UpdatedAt)
 	}

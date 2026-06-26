@@ -27,6 +27,7 @@ func Run(configPath string) {
 	if err != nil {
 		//nolint:revive // неважно
 		log.Fatalf("internal - app - Run - config.New: %v", err)
+		return
 	}
 
 	logger := zeroLogger.New(
@@ -45,6 +46,7 @@ func Run(configPath string) {
 			Err(err).
 			Str("addr", cfg.ComponentAddr).
 			Msg("failed to create client connection component")
+		return
 	}
 	defer connComponent.Close()
 
@@ -58,6 +60,7 @@ func Run(configPath string) {
 			Err(err).
 			Str("addr", cfg.PaymentAddr).
 			Msg("failed to create client connection payment")
+		return
 	}
 	defer connPayment.Close()
 
@@ -68,14 +71,22 @@ func Run(configPath string) {
 	if err != nil {
 		logger.Fatal().
 			Err(err).
-			Str("addr", fmt.Sprintf("%s:%s", cfg.Postgres.Host, cfg.Postgres.Port)).
+			Str("addr", fmt.Sprintf("%s:%d", cfg.Postgres.Host, cfg.Postgres.Port)).
 			Msg("failed to connect postgres")
 		return
 	}
 	defer pg.Close()
 
 	logger.Info().Msg("Initializing repositories...")
-	repos := postgres.NewRepository()
+	if err := postgres.StartMigrate(pg.DB, cfg.Postgres.URL); err != nil {
+		logger.Fatal().
+			Err(err).
+			Str("addr", fmt.Sprintf("%s:%d", cfg.Postgres.Host, cfg.Postgres.Port)).
+			Msg("failed to applying all up migrations")
+		return
+	}
+
+	repos := postgres.NewRepository(pg)
 
 	logger.Info().Msg("Initializing client service payment and components...")
 	componentClient := component.NewComponentClient(componentV1.NewComponentsClient(connComponent))
