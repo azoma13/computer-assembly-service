@@ -121,7 +121,7 @@ func (h *ComponentHandler) List() http.HandlerFunc {
 			filter.Tags = strings.Split(tags, ",")
 		}
 
-		res, err := h.useCase.ExecuteList(r.Context(), filter)
+		res, err := h.component.ExecuteList(r.Context(), filter)
 		if err != nil {
 			h.logger.Err(err).Msg("ошибка при получении списка компонентов")
 			w.WriteHeader(http.StatusInternalServerError)

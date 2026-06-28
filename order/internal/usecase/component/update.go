@@ -6,7 +6,7 @@ import (
 	componentDomain "github.com/azoma13/computer-assembly-service/order/internal/domain/component"
 )
 
-func (uc *UseCaseComponent) ExecuteUpdate(ctx context.Context, uuid string, updateFields map[string]any) error {
+func (uc *ComponentUseCase) ExecuteUpdate(ctx context.Context, uuid string, updateFields map[string]any) error {
 	fn := "internal.usecase.component.update"
 	logs := uc.logger.Error().Str("fn", fn)
 

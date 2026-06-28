@@ -34,7 +34,7 @@ func (h *ComponentHandler) ByID() http.HandlerFunc {
 			return
 		}
 
-		res, err := h.useCase.ExecuteByID(r.Context(), uuid)
+		res, err := h.component.ExecuteByID(r.Context(), uuid)
 		if err != nil {
 			h.logger.Err(err).Msg("ошибка при получении компонента по его uuid")
 			w.WriteHeader(http.StatusInternalServerError)
@@ -47,4 +47,4 @@ func (h *ComponentHandler) ByID() http.HandlerFunc {
 	}
 }
 
-// TODO: реализовать правильно возврат ошибок
+// TODO: реализовать правильно возврат ошибок и логгирование

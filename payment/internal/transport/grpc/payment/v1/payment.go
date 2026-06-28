@@ -1,7 +1,8 @@
 package payment
-import ( 
+
+import (
 	"google.golang.org/grpc"
-	
+
 	"github.com/azoma13/computer-assembly-service/payment/internal/usecase"
 	"github.com/azoma13/computer-assembly-service/payment/internal/usecase/payment"
 	paymentV1 "github.com/azoma13/computer-assembly-service/shared/pkg/proto/payment"

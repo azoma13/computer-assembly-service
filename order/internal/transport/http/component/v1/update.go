@@ -96,7 +96,7 @@ func (h *ComponentHandler) Update() http.HandlerFunc {
 			return
 		}
 
-		err := h.useCase.ExecuteUpdate(r.Context(), uuid, updateFields)
+		err := h.component.ExecuteUpdate(r.Context(), uuid, updateFields)
 		if err != nil {
 			if errors.Is(err, componentDomain.ErrComponentNotFound) {
 				h.logger.Err(err).Str("uuid", uuid).Msg("ошибка компонент с данным uuid не найден")

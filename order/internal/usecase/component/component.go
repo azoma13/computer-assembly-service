@@ -1,18 +1,18 @@
 package component
 
 import (
-	componentClient "github.com/azoma13/computer-assembly-service/order/internal/client/grpc/component/v1"
+	component "github.com/azoma13/computer-assembly-service/order/internal/client/grpc/component/v1"
 	"github.com/rs/zerolog"
 )
 
-type UseCaseComponent struct {
-	logger *zerolog.Logger
-	componentClient *componentClient.ComponentClient
+type ComponentUseCase struct {
+	logger          *zerolog.Logger
+	componentClient *component.ComponentClient
 }
 
-func NewUseCaseComponent(logger *zerolog.Logger, componentClient *componentClient.ComponentClient) *UseCaseComponent {
-	return &UseCaseComponent{
-		logger: logger,
+func NewComponentUseCase(logger *zerolog.Logger, componentClient *component.ComponentClient) *ComponentUseCase {
+	return &ComponentUseCase{
+		logger:          logger,
 		componentClient: componentClient,
 	}
 }

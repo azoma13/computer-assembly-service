@@ -8,7 +8,7 @@ import (
 	componentDomain "github.com/azoma13/computer-assembly-service/order/internal/domain/component"
 )
 
-func (uc *UseCaseComponent) ExecuteCreate(ctx context.Context, component componentDomain.Component) (string, error) {
+func (uc *ComponentUseCase) ExecuteCreate(ctx context.Context, component componentDomain.Component) (string, error) {
 	fn := "internal.usecase.component.create"
 	logs := uc.logger.Error().Str("fn", fn)
 

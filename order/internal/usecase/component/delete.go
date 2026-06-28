@@ -2,7 +2,7 @@ package component
 
 import "context"
 
-func (uc *UseCaseComponent) ExecuteDelete(ctx context.Context, uuid string) (error) {
+func (uc *ComponentUseCase) ExecuteDelete(ctx context.Context, uuid string) error {
 	fn := "internal.usecase.component.delete"
 	logs := uc.logger.Error().Str("fn", fn)
 
@@ -11,5 +11,5 @@ func (uc *UseCaseComponent) ExecuteDelete(ctx context.Context, uuid string) (err
 		return err
 	}
 
-	return nil 
+	return nil
 }

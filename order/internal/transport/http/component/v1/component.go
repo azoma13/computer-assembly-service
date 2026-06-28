@@ -7,13 +7,13 @@ import (
 )
 
 type ComponentHandler struct {
-	logger *zerolog.Logger
-	useCase *component.UseCaseComponent
+	logger    *zerolog.Logger
+	component *component.ComponentUseCase
 }
 
 func NewComponentHandler(logger *zerolog.Logger, useCase *usecase.UseCase) *ComponentHandler {
 	return &ComponentHandler{
-		logger: logger,
-		useCase: useCase.Component,
+		logger:    logger,
+		component: useCase.Component,
 	}
 }

@@ -7,10 +7,10 @@ import (
 	"os/signal"
 	"syscall"
 
-		v1 "github.com/azoma13/computer-assembly-service/payment/internal/transport/grpc/v1/payment"
-	"github.com/azoma13/computer-assembly-service/payment/internal/usecase"
 	"buf.build/go/protovalidate"
 	"github.com/azoma13/computer-assembly-service/payment/internal/config"
+	v1 "github.com/azoma13/computer-assembly-service/payment/internal/transport/grpc/payment/v1"
+	"github.com/azoma13/computer-assembly-service/payment/internal/usecase"
 	grpcserver "github.com/azoma13/computer-assembly-service/shared/grpcserver"
 	"github.com/azoma13/computer-assembly-service/shared/zeroLogger"
 	protovalidate_middleware "github.com/grpc-ecosystem/go-grpc-middleware/v2/interceptors/protovalidate"
@@ -32,7 +32,7 @@ func Run(configPath string) {
 	)
 
 	logger.Info().Msg("Starting payment service")
-	
+
 	logger.Info().Msg("Initializing usecases...")
 	uc := usecase.NewUseCase(logger)
 

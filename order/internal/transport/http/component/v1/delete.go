@@ -31,7 +31,7 @@ func (h *ComponentHandler) Delete() http.HandlerFunc {
 			return
 		}
 
-		err := h.useCase.ExecuteDelete(r.Context(), uuid)
+		err := h.component.ExecuteDelete(r.Context(), uuid)
 		if err != nil {
 			h.logger.Err(err).Msg("ошибка при удалении компонента по uuid")
 			w.WriteHeader(http.StatusInternalServerError)

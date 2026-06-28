@@ -6,7 +6,7 @@ import (
 	componentDomain "github.com/azoma13/computer-assembly-service/order/internal/domain/component"
 )
 
-func (uc *UseCaseComponent) ExecuteList(ctx context.Context, filter componentDomain.FilterComponent) ([]*componentDomain.Component,error) {
+func (uc *ComponentUseCase) ExecuteList(ctx context.Context, filter componentDomain.FilterComponent) ([]*componentDomain.Component, error) {
 	fn := "internal.usecase.component.list"
 	logs := uc.logger.Error().Str("fn", fn)
 
@@ -16,5 +16,5 @@ func (uc *UseCaseComponent) ExecuteList(ctx context.Context, filter componentDom
 		return nil, err
 	}
 
-	return components, nil 
+	return components, nil
 }
