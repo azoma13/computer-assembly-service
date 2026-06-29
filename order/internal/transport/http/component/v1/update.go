@@ -105,9 +105,9 @@ func (h *ComponentHandler) Update() http.HandlerFunc {
 
 				return
 			}
-			h.logger.Err(err).Msg("ошибка при получении компонента по его uuid")
+			h.logger.Err(err).Msg("ошибка при обновлении компонента по его uuid")
 			w.WriteHeader(http.StatusInternalServerError)
-			render.JSON(w, r, response.Error("failed to get component by uuid"))
+			render.JSON(w, r, response.Error("failed to update component by uuid"))
 
 			return
 		}

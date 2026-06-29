@@ -41,7 +41,7 @@ func (h *ComponentHandler) Create() http.HandlerFunc {
 			}
 		}
 
-		uuid, err := h.component.ExecuteCreate(r.Context(), converter.CreateRequestToDomain(&req))
+		uuid, err := h.component.ExecuteCreate(r.Context(), converter.CreateComponentRequestToDomain(&req))
 		if err != nil {
 			w.WriteHeader(http.StatusInternalServerError)
 			render.JSON(w, r, response.Error("failed to create new component"))

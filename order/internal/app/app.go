@@ -12,12 +12,14 @@ import (
 	"google.golang.org/grpc/credentials/insecure"
 
 	component "github.com/azoma13/computer-assembly-service/order/internal/client/grpc/component/v1"
+	payment "github.com/azoma13/computer-assembly-service/order/internal/client/grpc/payment/v1"
 	"github.com/azoma13/computer-assembly-service/order/internal/config"
 	postgres "github.com/azoma13/computer-assembly-service/order/internal/infrastructure/sqlx"
 	v1 "github.com/azoma13/computer-assembly-service/order/internal/transport/http"
 	"github.com/azoma13/computer-assembly-service/order/internal/usecase"
 	"github.com/azoma13/computer-assembly-service/shared/httpserver"
 	componentV1 "github.com/azoma13/computer-assembly-service/shared/pkg/proto/component"
+	paymentV1 "github.com/azoma13/computer-assembly-service/shared/pkg/proto/payment"
 	postgresPkg "github.com/azoma13/computer-assembly-service/shared/postgres"
 	"github.com/azoma13/computer-assembly-service/shared/zeroLogger"
 )
@@ -90,9 +92,10 @@ func Run(configPath string) {
 
 	logger.Info().Msg("Initializing client service payment and components...")
 	componentClient := component.NewComponentClient(componentV1.NewComponentsClient(connComponent))
+	paymentClient := payment.NewPaymentClient(paymentV1.NewPaymentsClient(connPayment))
 
 	logger.Info().Msg("Initializing usecases...")
-	useCase := usecase.NewUseCase(logger, repos, componentClient)
+	useCase := usecase.NewUseCase(logger, repos, paymentClient, componentClient)
 
 	logger.Info().Msg("Initializing handlers and routes...")
 	handler := v1.NewHandler(logger, useCase)

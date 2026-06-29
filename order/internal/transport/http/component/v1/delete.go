@@ -24,9 +24,9 @@ func (h *ComponentHandler) Delete() http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		uuid := chi.URLParam(r, "id")
 		if uuid == "" {
-			h.logger.Error().Str("error", "id value not passed").Msg("invalid article id")
+			h.logger.Error().Str("error", "id value not passed").Msg("invalid component id")
 			w.WriteHeader(http.StatusBadRequest)
-			render.JSON(w, r, response.Error("invalid article id"))
+			render.JSON(w, r, response.Error("invalid component id"))
 
 			return
 		}

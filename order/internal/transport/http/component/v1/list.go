@@ -132,7 +132,7 @@ func (h *ComponentHandler) List() http.HandlerFunc {
 
 		components := make([]model.ByIDComponentResponse, 0, len(res))
 		for i := range res {
-			components = append(components, converter.DomainToResponseByID(res[i]))
+			components = append(components, converter.DomainComponentToResponseByID(res[i]))
 		}
 
 		render.JSON(w, r, components)

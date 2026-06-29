@@ -48,4 +48,9 @@ type (
 	}
 
 	OrderFilter struct{}
+
+	UpdateOrder struct {
+		DeleteOrders map[string]bool
+		AddOrders    map[string]bool
+	}
 )

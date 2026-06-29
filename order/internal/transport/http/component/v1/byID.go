@@ -43,7 +43,7 @@ func (h *ComponentHandler) ByID() http.HandlerFunc {
 			return
 		}
 
-		render.JSON(w, r, converter.DomainToResponseByID(res))
+		render.JSON(w, r, converter.DomainComponentToResponseByID(res))
 	}
 }
 

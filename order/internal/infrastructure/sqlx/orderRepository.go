@@ -19,12 +19,34 @@ func NewOrderRepository(db *sqlx.DB) *OrderRepository {
 	}
 }
 
-func (r *OrderRepository) ByID(ctx context.Context, uuid string) (orderDomain.Order, error) {
-	return orderDomain.Order{}, nil
+func (r *OrderRepository) ByID(ctx context.Context, uuid string) (*orderDomain.Order, error) {
+	fn := "order.internal.infrastructure.sqlx.orderRepository.ByID"
+
+	query := `SELECT * FROM orders WHERE uuid = $1`
+
+	var order Order
+	if err := r.db.QueryRowx(query, uuid).StructScan(&order); err != nil {
+		return &orderDomain.Order{}, fmt.Errorf("%s: %w", fn, err)
+	}
+
+	return OrderDBToDomain(order), nil
 }
 
 func (r *OrderRepository) Create(ctx context.Context, order orderDomain.Order) (string, error) {
-	return "", nil
+	fn := "order.internal.infrastructure.sqlx.orderRepository.Create"
+
+	query := `INSERT INTO orders (
+			uuid, user_uuid, component_uuids, total_price, status, updated_at, created_at
+		) VALUES (
+			:uuid, :user_uuid, :component_uuids, :total_price, :status, :updated_at, :created_at
+		)`
+
+	_, err := r.db.NamedExecContext(ctx, query, OrderDomainToDB(order))
+	if err != nil {
+		return "", fmt.Errorf("%s: failed to insert order: %w", fn, err)
+	}
+
+	return order.UUID, nil
 }
 
 func (r *OrderRepository) Delete(ctx context.Context, uuid string) error {
@@ -33,11 +55,11 @@ func (r *OrderRepository) Delete(ctx context.Context, uuid string) error {
 	query := `DELETE FROM orders WHERE uuid = $1`
 	result, err := r.db.ExecContext(ctx, query, uuid)
 	if err != nil {
-		return fmt.Errorf("%s: %w", fn, err)
+		return fmt.Errorf("%s: failed to delete order: %w", fn, err)
 	}
 	rows, err := result.RowsAffected()
 	if err != nil {
-		return fmt.Errorf("%s: %w", fn, err)
+		return fmt.Errorf("%s: failed to delete order: %w", fn, err)
 	}
 	if rows == 0 {
 		return orderDomain.ErrOrderNotFound
@@ -50,5 +72,27 @@ func (r *OrderRepository) List(ctx context.Context, filterOrder orderDomain.Orde
 }
 
 func (r *OrderRepository) Update(ctx context.Context, order orderDomain.Order) error {
+	fn := "order.internal.infrastructure.sqlx.orderRepository.Update"
+
+	query := `
+        UPDATE orders SET
+            component_uuids = $1,
+            total_price = $2
+        WHERE uuid = %3
+    `
+
+	result, err := r.db.ExecContext(ctx, query, order.ComponentUUIDs, order.TotalPrice, order.UUID)
+	if err != nil {
+		return fmt.Errorf("%s: failed to update order: %w", fn, err)
+	}
+
+	rows, err := result.RowsAffected()
+	if err != nil {
+		return fmt.Errorf("%s: failed to get rows affected: %w", fn, err)
+	}
+	if rows == 0 {
+		return orderDomain.ErrOrderNotFound
+	}
+
 	return nil
 }

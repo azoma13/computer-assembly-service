@@ -8,7 +8,7 @@ import (
 	componentV1 "github.com/azoma13/computer-assembly-service/shared/pkg/proto/component"
 )
 
-func DomainToResponseByID(comp *componentDomain.Component) model.ByIDComponentResponse {
+func DomainComponentToResponseByID(comp *componentDomain.Component) model.ByIDComponentResponse {
 	metadata := make(map[string]model.Metadata, len(comp.Metadata))
 	for key, val := range comp.Metadata {
 		switch {
@@ -52,7 +52,7 @@ func DomainToResponseByID(comp *componentDomain.Component) model.ByIDComponentRe
 	}
 }
 
-func CreateRequestToDomain(comp *model.CreateComponentRequest) componentDomain.Component {
+func CreateComponentRequestToDomain(comp *model.CreateComponentRequest) componentDomain.Component {
 	metadata := make(map[string]componentDomain.Metadata, len(comp.Metadata))
 	for key, val := range comp.Metadata {
 		switch {
@@ -74,7 +74,6 @@ func CreateRequestToDomain(comp *model.CreateComponentRequest) componentDomain.C
 	}
 
 	return componentDomain.Component{
-		UUID:          comp.UUID,
 		Name:          comp.Name,
 		Description:   comp.Description,
 		Price:         comp.Price,

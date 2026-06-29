@@ -15,7 +15,6 @@ type (
 	}
 
 	CreateComponentRequest struct {
-		UUID          string              `json:"uuid" validate:"required"`
 		Name          string              `json:"name" validate:"required"`
 		Description   string              `json:"description,omitempty"`
 		Price         float64             `json:"price" validate:"required"`

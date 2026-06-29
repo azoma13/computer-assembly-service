@@ -39,7 +39,6 @@ services:
       - mongodb
     restart: unless-stopped
 
-  # Сервис заказов
   postgres:
     image: postgres:17-alpine
     container_name: cas-order-pg
@@ -73,7 +72,7 @@ services:
       - postgres
     restart: unless-stopped
 
-  # Платёжный сервис
+
   payment:
     container_name: cas-payment-server
     build:

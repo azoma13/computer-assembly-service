@@ -3,7 +3,7 @@ package order
 import "context"
 
 type OrderRepository interface {
-	ByID(ctx context.Context, uuid string) (Order, error)
+	ByID(ctx context.Context, uuid string) (*Order, error)
 	Create(ctx context.Context, order Order) (string, error)
 	Delete(cxt context.Context, uuid string) error
 	List(ctx context.Context, orderFilter OrderFilter) ([]*Order, error)
