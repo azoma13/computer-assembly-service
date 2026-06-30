@@ -44,4 +44,5 @@ func NewRouter(logger *zerolog.Logger, r *chi.Mux, handler *Handler, addr string
 	r.Get("/api/v1/orders/{id}", handler.order.ByID())
 	r.Post("/api/v1/orders/create", handler.order.Create())
 	r.Delete("/api/v1/orders/{id}", handler.order.Delete())
+	r.Patch("/api/v1/orders/{id}", handler.order.Update())
 }

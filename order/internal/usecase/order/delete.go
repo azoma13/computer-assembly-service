@@ -3,7 +3,7 @@ package order
 import "context"
 
 func (uc *OrderUseCase) ExecuteDelete(ctx context.Context, uuid string) error {
-	fn := "internal.usecase.order.Delete"
+	fn := "internal.usecase.order.delete"
 	logs := uc.logger.Error().Str("fn", fn)
 
 	err := uc.orderRepo.Delete(ctx, uuid)

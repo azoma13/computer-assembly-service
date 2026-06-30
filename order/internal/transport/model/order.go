@@ -32,6 +32,11 @@ type (
 	}
 
 	CreateOrderResponse struct {
-		UUID string
+		UUID string `json:"uuid"`
+	}
+
+	PayOrderRequest struct {
+		UserUUID string        `json:"user_uuid"`
+		Method   PaymentMethod `json:"method"`
 	}
 )

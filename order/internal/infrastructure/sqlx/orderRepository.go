@@ -5,6 +5,7 @@ import (
 	"fmt"
 
 	"github.com/jmoiron/sqlx"
+	"github.com/lib/pq"
 
 	orderDomain "github.com/azoma13/computer-assembly-service/order/internal/domain/order"
 )
@@ -78,10 +79,10 @@ func (r *OrderRepository) Update(ctx context.Context, order orderDomain.Order) e
         UPDATE orders SET
             component_uuids = $1,
             total_price = $2
-        WHERE uuid = %3
+        WHERE uuid = $3
     `
 
-	result, err := r.db.ExecContext(ctx, query, order.ComponentUUIDs, order.TotalPrice, order.UUID)
+	result, err := r.db.ExecContext(ctx, query, pq.StringArray(order.ComponentUUIDs), order.TotalPrice, order.UUID)
 	if err != nil {
 		return fmt.Errorf("%s: failed to update order: %w", fn, err)
 	}

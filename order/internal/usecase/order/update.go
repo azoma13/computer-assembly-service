@@ -10,7 +10,7 @@ import (
 )
 
 func (uc *OrderUseCase) ExecuteUpdate(ctx context.Context, uuid string, update orderDomain.UpdateOrder) error {
-	fn := "internal.usecase.order.byID"
+	fn := "internal.usecase.order.update"
 	logs := uc.logger.Error().Str("fn", fn)
 
 	order, err := uc.orderRepo.ByID(ctx, uuid)

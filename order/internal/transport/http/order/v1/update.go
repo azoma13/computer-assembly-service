@@ -14,8 +14,8 @@ import (
 )
 
 // Update godoc
-// @Summary Обновить компонент по id
-// @Description Обновить компонент по id
+// @Summary Обновить заказ по id
+// @Description Обновить заказ по id
 // @Tags order
 // @Accept json
 // @Produce json
@@ -38,17 +38,28 @@ func (h *OrderHandler) Update() http.HandlerFunc {
 
 		var req model.UpdateOrderRequest
 		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+			h.logger.Error().Str("error", "bad request").Msg("invalid request body")
 			w.WriteHeader(http.StatusBadRequest)
 			render.JSON(w, r, response.BadRequest("bad request"))
 			return
 		}
 
 		var update orderDomain.UpdateOrder
+		update.DeleteOrders = make(map[string]bool)
+		update.AddOrders = make(map[string]bool)
 		for _, uuid := range req.DeleteComponentUUIDs {
 			update.DeleteOrders[uuid] = true
 		}
 		for _, uuid := range req.AddComponentUUIDs {
 			update.AddOrders[uuid] = true
+		}
+
+		if len(update.DeleteOrders) == 0 && len(update.AddOrders) == 0 {
+			h.logger.Info().Str("uuid", uuid).Msg("нет данных для обновления")
+			w.WriteHeader(http.StatusNoContent)
+			render.JSON(w, r, response.Error("no content update for order"))
+
+			return
 		}
 
 		err := h.order.ExecuteUpdate(r.Context(), uuid, update)
