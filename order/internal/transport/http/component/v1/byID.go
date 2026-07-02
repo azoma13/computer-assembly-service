@@ -36,7 +36,6 @@ func (h *ComponentHandler) ByID() http.HandlerFunc {
 
 		res, err := h.component.ExecuteByID(r.Context(), uuid)
 		if err != nil {
-			h.logger.Err(err).Msg("ошибка при получении компонента по его uuid")
 			w.WriteHeader(http.StatusInternalServerError)
 			render.JSON(w, r, response.Error("failed to get component by uuid"))
 

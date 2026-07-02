@@ -3,9 +3,11 @@ package payment
 import (
 	"context"
 
-	paymentV1 "github.com/azoma13/computer-assembly-service/shared/pkg/proto/payment"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
+	"google.golang.org/protobuf/types/known/timestamppb"
+
+	paymentV1 "github.com/azoma13/computer-assembly-service/shared/pkg/proto/payment"
 )
 
 func (s *serverAPI) PayOrder(ctx context.Context, req *paymentV1.PayOrderRequest) (*paymentV1.PayOrderResponse, error) {
@@ -16,5 +18,6 @@ func (s *serverAPI) PayOrder(ctx context.Context, req *paymentV1.PayOrderRequest
 
 	return &paymentV1.PayOrderResponse{
 		TransactionUuid: transactionUUID,
+		PaymentAt:       timestamppb.Now(),
 	}, nil
 }

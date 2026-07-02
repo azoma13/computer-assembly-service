@@ -24,7 +24,7 @@ import (
 // @Success 200
 // @Failure 400 {object} response.Response
 // @Failure 500 {object} response.Response
-// @Router /api/v1/orders/{id}/pay_order [patch]
+// @Router /api/v1/orders/{id}/pay_order [post]
 func (h *OrderHandler) PayOrder() http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		uuid := chi.URLParam(r, "id")
@@ -44,16 +44,14 @@ func (h *OrderHandler) PayOrder() http.HandlerFunc {
 			return
 		}
 
-		err := h.order.ExecutePay(r.Context(), uuid, req.UserUUID, orderDomain.PaymentMethod(req.Method))
+		_, err := h.order.ExecutePay(r.Context(), uuid, req.UserUUID, orderDomain.PaymentMethod(req.Method))
 		if err != nil {
 			if errors.Is(err, orderDomain.ErrOrderNotFound) {
-				h.logger.Err(err).Str("uuid", uuid).Msg("ошибка заказ с данным uuid не найден")
 				w.WriteHeader(http.StatusNotFound)
 				render.JSON(w, r, response.Error("order not found"))
 
 				return
 			}
-			h.logger.Err(err).Msg("ошибка при обновлении заказа по его uuid")
 			w.WriteHeader(http.StatusInternalServerError)
 			render.JSON(w, r, response.Error("failed to update order by uuid"))
 

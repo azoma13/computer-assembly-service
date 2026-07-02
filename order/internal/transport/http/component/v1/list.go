@@ -123,7 +123,6 @@ func (h *ComponentHandler) List() http.HandlerFunc {
 
 		res, err := h.component.ExecuteList(r.Context(), filter)
 		if err != nil {
-			h.logger.Err(err).Msg("ошибка при получении списка компонентов")
 			w.WriteHeader(http.StatusInternalServerError)
 			render.JSON(w, r, response.Error("failed to get component list"))
 

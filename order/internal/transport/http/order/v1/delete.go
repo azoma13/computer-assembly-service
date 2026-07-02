@@ -33,7 +33,6 @@ func (h *OrderHandler) Delete() http.HandlerFunc {
 
 		err := h.order.ExecuteDelete(r.Context(), uuid)
 		if err != nil {
-			h.logger.Err(err).Msg("ошибка при удалении заказа по uuid")
 			w.WriteHeader(http.StatusInternalServerError)
 			render.JSON(w, r, response.Error("failed to delete order by uuid"))
 			return

@@ -2,6 +2,8 @@ package postgres
 
 import (
 	"context"
+	"database/sql"
+	"errors"
 	"fmt"
 
 	"github.com/jmoiron/sqlx"
@@ -30,16 +32,25 @@ func (r *OrderRepository) ByID(ctx context.Context, uuid string) (*orderDomain.O
 		return &orderDomain.Order{}, fmt.Errorf("%s: %w", fn, err)
 	}
 
-	return OrderDBToDomain(order), nil
+	o := OrderDBToDomain(order)
+
+	var payment Payment
+	if err := r.db.GetContext(ctx, &payment, `SELECT * FROM payments WHERE order_uuid = $1`, uuid); err == nil {
+		o.Payment = PaymentDBToDomain(payment)
+	} else if !errors.Is(err, sql.ErrNoRows) {
+		return nil, fmt.Errorf("failed to get payment: %w", err)
+	}
+
+	return o, nil
 }
 
 func (r *OrderRepository) Create(ctx context.Context, order orderDomain.Order) (string, error) {
 	fn := "order.internal.infrastructure.sqlx.orderRepository.Create"
 
 	query := `INSERT INTO orders (
-			uuid, user_uuid, component_uuids, total_price, status, updated_at, created_at
+			uuid, user_uuid, component_uuids, total_price, status, updated_at,
 		) VALUES (
-			:uuid, :user_uuid, :component_uuids, :total_price, :status, :updated_at, :created_at
+			:uuid, :user_uuid, :component_uuids, :total_price, :status, :updated_at
 		)`
 
 	_, err := r.db.NamedExecContext(ctx, query, OrderDomainToDB(order))
@@ -77,12 +88,13 @@ func (r *OrderRepository) Update(ctx context.Context, order orderDomain.Order) e
 
 	query := `
         UPDATE orders SET
-            component_uuids = $1,
-            total_price = $2
-        WHERE uuid = $3
+            component_uuids = $2,
+            total_price = $3, 
+			status = $4
+        WHERE uuid = $1
     `
 
-	result, err := r.db.ExecContext(ctx, query, pq.StringArray(order.ComponentUUIDs), order.TotalPrice, order.UUID)
+	result, err := r.db.ExecContext(ctx, query, order.UUID, pq.StringArray(order.ComponentUUIDs), order.TotalPrice, order.Status)
 	if err != nil {
 		return fmt.Errorf("%s: failed to update order: %w", fn, err)
 	}

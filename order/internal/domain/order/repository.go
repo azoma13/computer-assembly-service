@@ -9,3 +9,7 @@ type OrderRepository interface {
 	List(ctx context.Context, orderFilter OrderFilter) ([]*Order, error)
 	Update(ctx context.Context, order Order) error
 }
+
+type PaymentRepository interface {
+	Create(ctx context.Context, orderUUID string, payment Payment) (int64, error)
+}

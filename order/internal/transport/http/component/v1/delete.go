@@ -33,7 +33,6 @@ func (h *ComponentHandler) Delete() http.HandlerFunc {
 
 		err := h.component.ExecuteDelete(r.Context(), uuid)
 		if err != nil {
-			h.logger.Err(err).Msg("ошибка при удалении компонента по uuid")
 			w.WriteHeader(http.StatusInternalServerError)
 			render.JSON(w, r, response.Error("failed to delete component by uuid"))
 			return

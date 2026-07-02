@@ -36,7 +36,6 @@ func (h *OrderHandler) ByID() http.HandlerFunc {
 
 		res, err := h.order.ExecuteByID(r.Context(), uuid)
 		if err != nil {
-			h.logger.Err(err).Msg("ошибка при получении заказа по его uuid")
 			w.WriteHeader(http.StatusInternalServerError)
 			render.JSON(w, r, response.Error("failed to get order by uuid"))
 

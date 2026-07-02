@@ -99,13 +99,11 @@ func (h *ComponentHandler) Update() http.HandlerFunc {
 		err := h.component.ExecuteUpdate(r.Context(), uuid, updateFields)
 		if err != nil {
 			if errors.Is(err, componentDomain.ErrComponentNotFound) {
-				h.logger.Err(err).Str("uuid", uuid).Msg("ошибка компонент с данным uuid не найден")
 				w.WriteHeader(http.StatusNotFound)
 				render.JSON(w, r, response.Error("component not found"))
 
 				return
 			}
-			h.logger.Err(err).Msg("ошибка при обновлении компонента по его uuid")
 			w.WriteHeader(http.StatusInternalServerError)
 			render.JSON(w, r, response.Error("failed to update component by uuid"))
 

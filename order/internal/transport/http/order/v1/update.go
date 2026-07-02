@@ -65,13 +65,11 @@ func (h *OrderHandler) Update() http.HandlerFunc {
 		err := h.order.ExecuteUpdate(r.Context(), uuid, update)
 		if err != nil {
 			if errors.Is(err, orderDomain.ErrOrderNotFound) {
-				h.logger.Err(err).Str("uuid", uuid).Msg("ошибка заказ с данным uuid не найден")
 				w.WriteHeader(http.StatusNotFound)
 				render.JSON(w, r, response.Error("order not found"))
 
 				return
 			}
-			h.logger.Err(err).Msg("ошибка при обновлении заказа по его uuid")
 			w.WriteHeader(http.StatusInternalServerError)
 			render.JSON(w, r, response.Error("failed to update order by uuid"))
 

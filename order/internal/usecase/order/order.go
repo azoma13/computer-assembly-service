@@ -14,6 +14,7 @@ type OrderUseCase struct {
 	paymentClient   *payment.PaymentClient
 	componentClient *component.ComponentClient
 	orderRepo       orderDomain.OrderRepository
+	paymentRepo     orderDomain.PaymentRepository
 }
 
 func NewOrderUseCase(logger *zerolog.Logger, repos postgres.Repository, paymentClient *payment.PaymentClient, componentClient *component.ComponentClient) *OrderUseCase {
@@ -22,5 +23,6 @@ func NewOrderUseCase(logger *zerolog.Logger, repos postgres.Repository, paymentC
 		paymentClient:   paymentClient,
 		componentClient: componentClient,
 		orderRepo:       repos.Order,
+		paymentRepo: repos.Payment,
 	}
 }

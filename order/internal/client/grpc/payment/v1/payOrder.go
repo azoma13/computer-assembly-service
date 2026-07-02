@@ -26,6 +26,6 @@ func (c *PaymentClient) PayOrder(ctx context.Context, orderUUID, userUUID string
 	return orderDomain.Payment{
 		TransactionUUID: res.TransactionUuid,
 		PaymentMethod:   &paymentMethod,
-		PaymentAt:       res.CreatedAt.AsTime(),
+		PaymentAt:       res.PaymentAt.AsTime(),
 	}, nil
 }

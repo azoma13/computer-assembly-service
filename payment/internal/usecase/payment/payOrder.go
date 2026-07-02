@@ -19,6 +19,6 @@ func NewPayOrderUseCase(
 	}
 }
 
-func (uc *PayOrderUseCase) Execute(ctx context.Context, orderUUID string) (string, error) {
+func (uc *PayOrderUseCase) Execute(ctx context.Context, _ string) (string, error) {
 	return uuid.New().String(), nil
 }
