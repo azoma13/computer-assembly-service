@@ -1,6 +1,7 @@
 package app
 
 import (
+	"context"
 	"fmt"
 	"log"
 	"os"
@@ -21,7 +22,7 @@ import (
 	componentV1 "github.com/azoma13/computer-assembly-service/shared/pkg/proto/component"
 	paymentV1 "github.com/azoma13/computer-assembly-service/shared/pkg/proto/payment"
 	postgresPkg "github.com/azoma13/computer-assembly-service/shared/postgres"
-	"github.com/azoma13/computer-assembly-service/shared/zeroLogger"
+	zeroLogger "github.com/azoma13/computer-assembly-service/shared/zeroLogger"
 )
 
 func Run(configPath string) {
@@ -69,7 +70,7 @@ func Run(configPath string) {
 	logger.Info().Msg("Starting order service")
 
 	logger.Info().Msg("Connecting to postgres...")
-	pg, err := postgresPkg.New(logger, cfg.Postgres.URL)
+	pg, err := postgresPkg.New(context.Background(), logger, cfg.Postgres.URL)
 	if err != nil {
 		logger.Fatal().
 			Err(err).

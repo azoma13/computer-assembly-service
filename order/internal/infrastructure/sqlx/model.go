@@ -1,16 +1,16 @@
 package postgres
 
 import (
+	"database/sql"
 	"time"
 
-	"github.com/lib/pq"
-
 	orderDomain "github.com/azoma13/computer-assembly-service/order/internal/domain/order"
+	"github.com/lib/pq"
 )
 
 type Order struct {
 	UUID           string         `db:"uuid"`
-	UserUUID       string         `db:"user_uuid"`
+	UserUUID       sql.NullString `db:"user_uuid"`
 	ComponentUUIDs pq.StringArray `db:"component_uuids"`
 	TotalPrice     float64        `db:"total_price"`
 	Status         string         `db:"status"`
@@ -26,11 +26,14 @@ type Payment struct {
 	PaymentAt       time.Time `db:"payment_at"`
 }
 
-func OrderDomainToDB(order orderDomain.Order) *Order {
-	return &Order{
-		UUID:           order.UUID,
-		UserUUID:       order.UserUUID,
-		ComponentUUIDs: order.ComponentUUIDs,
+func OrderDomainToDB(order orderDomain.Order) Order {
+	return Order{
+		UUID: order.UUID,
+		UserUUID: sql.NullString{
+			String: order.UserUUID,
+			Valid:  order.UserUUID != "",
+		},
+		ComponentUUIDs: append(pq.StringArray{}, order.ComponentUUIDs...),
 		TotalPrice:     order.TotalPrice,
 		Status:         string(order.Status),
 		UpdatedAt:      order.UpdatedAt,
@@ -38,12 +41,12 @@ func OrderDomainToDB(order orderDomain.Order) *Order {
 	}
 }
 
-func PaymentDomainToDB(payment orderDomain.Payment, orderUUID string) *Payment {
+func PaymentDomainToDB(payment orderDomain.Payment, orderUUID string) Payment {
 	method := "UNDEFINED"
 	if payment.PaymentMethod != nil {
 		method = string(*payment.PaymentMethod)
 	}
-	return &Payment{
+	return Payment{
 		OrderUUID:       orderUUID,
 		TransactionUUID: payment.TransactionUUID,
 		PaymentMethod:   method,
@@ -51,20 +54,21 @@ func PaymentDomainToDB(payment orderDomain.Payment, orderUUID string) *Payment {
 	}
 }
 
-func OrderDBToDomain(orderDB Order) *orderDomain.Order {
+func OrderDBToDomain(orderDB *Order) *orderDomain.Order {
 	return &orderDomain.Order{
 		UUID:           orderDB.UUID,
-		UserUUID:       orderDB.UserUUID,
+		UserUUID:       orderDB.UserUUID.String,
 		ComponentUUIDs: orderDB.ComponentUUIDs,
 		TotalPrice:     orderDB.TotalPrice,
 		Status:         orderDomain.OrderStatus(orderDB.Status),
 		UpdatedAt:      orderDB.UpdatedAt,
+		CreatedAt:      orderDB.CreatedAt,
 	}
 }
 
-func PaymentDBToDomain(paymentDB Payment) *orderDomain.Payment {
+func PaymentDBToDomain(paymentDB Payment) orderDomain.Payment {
 	method := orderDomain.PaymentMethod(paymentDB.PaymentMethod)
-	return &orderDomain.Payment{
+	return orderDomain.Payment{
 		TransactionUUID: paymentDB.TransactionUUID,
 		PaymentMethod:   &method,
 		PaymentAt:       paymentDB.PaymentAt,
@@ -72,9 +76,10 @@ func PaymentDBToDomain(paymentDB Payment) *orderDomain.Payment {
 }
 
 func OrderWithPaymentToDomain(orderDB Order, paymentDB *Payment) *orderDomain.Order {
-	order := OrderDBToDomain(orderDB)
+	order := OrderDBToDomain(&orderDB)
 	if paymentDB != nil {
-		order.Payment = PaymentDBToDomain(*paymentDB)
+		p := PaymentDBToDomain(*paymentDB)
+		order.Payment = &p
 	}
 	return order
 }

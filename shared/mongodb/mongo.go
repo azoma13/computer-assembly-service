@@ -4,119 +4,153 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"net/url"
 	"time"
 
 	"github.com/rs/zerolog"
 	"go.mongodb.org/mongo-driver/v2/mongo"
 	"go.mongodb.org/mongo-driver/v2/mongo/options"
-	"go.mongodb.org/mongo-driver/v2/mongo/writeconcern"
 )
 
 const (
-	defaultMaxPoolSize      = 20
-	defaultConnectTimeoutMS = 5000
-	defaultConnectAttempts  = 3
+	defaultMaxPoolSize              = 20
+	defaultConnectTimeoutMS         = 5000
+	defaultServerSelectionTimeoutMS = 30000
+	defaultHeartbeatFrequencyMS     = 10000
+	defaultConnectAttempts          = 3
+
+	defaultPingTimeout       = 2 * time.Second
+	defaultDisconnectTimeout = 5 * time.Second
+	defaultRetryBackoff      = 1 * time.Second
+	maxRetryBackoff          = 10 * time.Second
 )
 
-// MongoOption структура параметров, которые можно задать при подключении по URL + дополнительно можно указать количество попыток подключения.
-type MongoOption struct {
-	uri                      string // Указывает uri для mongo.
-	timeoutMS                int    // Указывает количество миллисекунд, в течение которых может выполняться одна операция на стороне клиента, прежде чем будет возвращена ошибка о превышении времени ожидания.
-	connectTimeoutMS         int    // Указывает время в миллисекундах, в течение которого будет предприниматься попытка подключения до истечения срока ожидания.
-	maxPoolSize              uint64 // Указывает максимальное количество подключений, которое может быть в пуле подключений в определенный момент времени.
-	replicaSet               string // Указывает имя набора реплик для кластера. Все узлы в наборе реплик должны иметь одинаковое имя набора реплик, иначе клиент не будет считать их частью набора.
-	maxIdleTimeMS            int    // Указывает максимальное время, в течение которого соединение может оставаться неактивным в пуле соединений, прежде чем оно будет удалено и закрыто.
-	minPoolSize              uint64 // Указывает минимальное количество соединений, которые драйвер поддерживает в одном пуле соединений.
-	serverSelectionTimeoutMS int    // Указывает количество миллисекунд, в течение которых необходимо ждать, чтобы найти доступный сервер, подходящий для выполнения операции.
-	heartbeatFrequencyMS     int    // Указывает количество миллисекунд, в течение которых следует ожидать между периодическими проверками фонового сервера
-	tls                      bool   // Указывает, следует ли устанавливать соединение по протоколу Transport Layer Security (TLS) с экземпляром.
-	w                        string // Указывает уровень защиты при записи.
-	directConnection         bool   // Указывает, следует ли принудительно отправлять все операции на хост, указанный в URI подключения.
-
-	connectAttempts int // Указывает количество попыток подключения.
-}
-
-// Mongo структура для базы данных mongodb.
+// Mongo - обёртка над клиентом MongoDB.
 type Mongo struct {
 	client *mongo.Client
 }
 
-// New функция подключения к mongodb серверу.
-func New(log *zerolog.Logger, opts ...Option) (*Mongo, error) {
-	mg := &MongoOption{
-		uri:                      "",
-		timeoutMS:                0,
-		connectTimeoutMS:         defaultConnectTimeoutMS,
-		maxPoolSize:              defaultMaxPoolSize,
-		replicaSet:               "",
-		maxIdleTimeMS:            0,
-		minPoolSize:              0,
-		serverSelectionTimeoutMS: 30000,
-		heartbeatFrequencyMS:     10000,
-		tls:                      false,
-		w:                        "",
-		directConnection:         false,
-
-		connectAttempts: defaultConnectAttempts,
-	}
-
+// New создаёт и возвращает новый экземпляр Mongo, подключённый к MongoDB.
+// Параметры подключения задаются через URI и опции MongoOption.
+// Если подключение не удалось, возвращается ошибка.
+func New(ctx context.Context, log *zerolog.Logger, opts ...Option) (*Mongo, error) {
+	mg := NewMongoOption()
 	for _, option := range opts {
 		option(mg)
 	}
 
 	if mg.uri == "" {
-		return nil, errors.New("mongodb URI is required")
+		return nil, errors.New("mongodb: URI is required")
+	}
+	if mg.connectAttempts < 1 {
+		mg.connectAttempts = 1
 	}
 
+	uri, err := mergeURIQuery(mg.uri, mg.query)
+	if err != nil {
+		return nil, err
+	}
+
+	// Дефолты выставляются ДО ApplyURI, чтобы URI мог их переопределить.
 	clientOpts := options.Client().
-		ApplyURI(mg.uri).
-		SetTimeout(time.Duration(mg.timeoutMS) * time.Millisecond).
-		SetConnectTimeout(time.Duration(mg.connectTimeoutMS) * time.Millisecond).
-		SetMaxPoolSize(mg.maxPoolSize).
-		SetReplicaSet(mg.replicaSet).
-		SetMaxConnIdleTime(time.Duration(mg.maxIdleTimeMS) * time.Millisecond).
-		SetMinPoolSize(mg.minPoolSize).
-		SetServerSelectionTimeout(time.Duration(mg.serverSelectionTimeoutMS) * time.Millisecond).
-		SetHeartbeatInterval(time.Duration(mg.heartbeatFrequencyMS) * time.Millisecond).
-		SetDirect(mg.directConnection)
+		SetConnectTimeout(defaultConnectTimeoutMS * time.Millisecond).
+		SetMaxPoolSize(defaultMaxPoolSize).
+		SetServerSelectionTimeout(defaultServerSelectionTimeoutMS * time.Millisecond).
+		SetHeartbeatInterval(defaultHeartbeatFrequencyMS * time.Millisecond).
+		ApplyURI(uri)
 
-	if mg.w != "" {
-		clientOpts = clientOpts.SetWriteConcern(writeconcern.Custom(mg.w))
+	// Явные опции применяются ПОСЛЕ URI и переопределяют его параметры.
+	for _, apply := range mg.apply {
+		apply(clientOpts)
 	}
 
-	log.Info().Msg("Connecting to MongoDB with URI...")
-	var err error
-	for ; mg.connectAttempts > 0; mg.connectAttempts-- {
-		var client *mongo.Client
-		client, err = mongo.Connect(clientOpts)
+	log.Info().Msg("Connecting to MongoDB...")
 
-		if err == nil {
-			pingCtx, pingCancel := context.WithTimeout(context.Background(), 2*time.Second)
-			err = client.Ping(pingCtx, nil)
+	var lastErr error
+	for attempt := 1; attempt <= mg.connectAttempts; attempt++ {
+		var client *mongo.Client
+		client, lastErr = mongo.Connect(clientOpts)
+		if lastErr == nil {
+			pingCtx, pingCancel := context.WithTimeout(ctx, defaultPingTimeout)
+			lastErr = client.Ping(pingCtx, nil)
 			pingCancel()
-			if err == nil {
+			if lastErr == nil {
 				log.Info().Msg("Successfully connected to MongoDB")
 				return &Mongo{client: client}, nil
 			}
-			if err := client.Disconnect(context.Background()); err != nil {
-				log.Error().Msg("Failed to disconnect from MongoDB")
+			// неуспешный клиент обязательно закрываем (иначе текут горутины/соединения)
+			disCtx, disCancel := context.WithTimeout(ctx, defaultDisconnectTimeout)
+			if disErr := client.Disconnect(disCtx); disErr != nil {
+				log.Warn().Err(disErr).Msg("mongodb: failed to disconnect after unsuccessful attempt")
 			}
+			disCancel()
 		}
 
-		log.Info().Msg(fmt.Sprintf("MongoDB is trying to connect, attempts left: %d", mg.connectAttempts))
-		time.Sleep(time.Duration(mg.connectTimeoutMS) * time.Millisecond)
+		log.Warn().Err(lastErr).
+			Int("attempt", attempt).
+			Int("attempts_left", mg.connectAttempts-attempt).
+			Msg("mongodb: connect attempt failed")
+
+		if attempt < mg.connectAttempts {
+			select {
+			case <-ctx.Done():
+				return nil, fmt.Errorf("mongodb: connect canceled: %w", ctx.Err())
+			case <-time.After(retryBackoff(attempt)):
+			}
+		}
 	}
 
-	return nil, fmt.Errorf("failed to create connect MongoDB: %w", err)
+	return nil, fmt.Errorf("mongodb: failed to connect after %d attempts: %w", mg.connectAttempts, lastErr)
 }
 
-// Client возвращает *mongo.Client со структуры Mongo.
+// mergeURIQuery объединяет строку подключения к MongoDB с дополнительными параметрами query.
+// Параметры из query переопределяют параметры из URI.
+func mergeURIQuery(uri string, query url.Values) (string, error) {
+	if len(query) == 0 {
+		return uri, nil
+	}
+	u, err := url.Parse(uri)
+	if err != nil {
+		return "", fmt.Errorf("mongodb: invalid URI: %w", err)
+	}
+	q := u.Query()
+	for key, values := range query {
+		for _, v := range values {
+			q.Set(key, v)
+		}
+	}
+	u.RawQuery = q.Encode()
+	return u.String(), nil
+}
+
+// retryBackoff возвращает задержку перед повторной попыткой подключения к MongoDB.
+// Задержка растёт экспоненциально с каждой неудачной попыткой, но не превышает maxRetryBackoff.
+func retryBackoff(attempt int) time.Duration {
+	d := defaultRetryBackoff
+	for i := 1; i < attempt && d < maxRetryBackoff; i++ {
+		d *= 2
+	}
+	if d > maxRetryBackoff {
+		d = maxRetryBackoff
+	}
+	return d
+}
+
+// Client возвращает клиент MongoDB.
 func (m *Mongo) Client() *mongo.Client { return m.client }
 
-// Disconnect
+// Database возвращает объект базы данных MongoDB с указанным именем.
+func (m *Mongo) Database(name string) *mongo.Database { return m.client.Database(name) }
+
+// Ping проверяет соединение с MongoDB, отправляя ping.
+// Возвращает nil, если соединение успешно, либо ошибку в противном случае.
+func (m *Mongo) Ping(ctx context.Context) error { return m.client.Ping(ctx, nil) }
+
+// Disconnect закрывает соединение с MongoDB.
+// Если клиент уже закрыт или nil, возвращается nil.
 func (m *Mongo) Disconnect(ctx context.Context) error {
-	if m.client != nil {
-		return m.client.Disconnect(ctx)
+	if m == nil || m.client == nil {
+		return nil
 	}
-	return nil
+	return m.client.Disconnect(ctx)
 }

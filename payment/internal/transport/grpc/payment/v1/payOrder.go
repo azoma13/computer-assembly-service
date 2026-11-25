@@ -18,6 +18,6 @@ func (s *serverAPI) PayOrder(ctx context.Context, req *paymentV1.PayOrderRequest
 
 	return &paymentV1.PayOrderResponse{
 		TransactionUuid: transactionUUID,
-		PaymentAt:       timestamppb.Now(),
+		CreatedAt:       timestamppb.Now(),
 	}, nil
 }

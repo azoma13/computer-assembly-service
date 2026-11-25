@@ -6,7 +6,7 @@ import (
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/render"
 
-	response "github.com/azoma13/computer-assembly-service/shared/api"
+	response "github.com/azoma13/computer-assembly-service/shared/response"
 )
 
 // Delete godoc

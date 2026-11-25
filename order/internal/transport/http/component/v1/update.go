@@ -5,14 +5,14 @@ import (
 	"errors"
 	"net/http"
 
-	"github.com/go-chi/chi/v5"
-	"github.com/go-chi/render"
-
+	clientConverter "github.com/azoma13/computer-assembly-service/order/internal/client/converter"
 	componentDomain "github.com/azoma13/computer-assembly-service/order/internal/domain/component"
 	"github.com/azoma13/computer-assembly-service/order/internal/transport/converter"
 	"github.com/azoma13/computer-assembly-service/order/internal/transport/model"
 	_ "github.com/azoma13/computer-assembly-service/order/internal/transport/model"
-	response "github.com/azoma13/computer-assembly-service/shared/api"
+	response "github.com/azoma13/computer-assembly-service/shared/response"
+	"github.com/go-chi/chi/v5"
+	"github.com/go-chi/render"
 )
 
 // Update godoc
@@ -45,58 +45,45 @@ func (h *ComponentHandler) Update() http.HandlerFunc {
 			return
 		}
 
-		updateFields := make(map[string]interface{})
+		patch := componentDomain.ComponentPatch{
+			Name:          req.Name,
+			Description:   req.Description,
+			Price:         req.Price,
+			QuantityStock: req.QuantityStock,
+			Tags:          req.Tags,
+		}
 
-		if req.Name != nil {
-			updateFields["name"] = *req.Name
-		}
-		if req.Description != nil {
-			updateFields["description"] = *req.Description
-		}
-		if req.Price != nil {
-			updateFields["price"] = *req.Price
-		}
-		if req.QuantityStock != nil {
-			updateFields["quantity_stock"] = *req.QuantityStock
-		}
 		if req.Category != nil {
-			cat, err := converter.CategoryToProto(*req.Category)
+			category, err := clientConverter.ParseComponentCategory(*req.Category)
 			if err != nil {
-				h.logger.Err(err).Msg("invalid category")
 				w.WriteHeader(http.StatusBadRequest)
 				render.JSON(w, r, response.BadRequest("invalid category"))
 				return
 			}
-			updateFields["category"] = cat
-		}
-		if req.Dimensions != nil {
-			updateFields["dimensions"] = converter.DimensionsToModel(*req.Dimensions)
-		}
-		if req.Manufacturer != nil {
-			updateFields["manufacturer"] = converter.ManufacturerToModel(*req.Manufacturer)
-		}
-		if req.Tags != nil {
-			updateFields["tags"] = *req.Tags
-		}
-		if req.Metadata != nil {
-			protoMeta, err := converter.MetadataToProto(*req.Metadata)
-			if err != nil {
-				h.logger.Err(err).Msg("invalid metadata")
-				w.WriteHeader(http.StatusBadRequest)
-				render.JSON(w, r, response.BadRequest("invalid metadata"))
-				return
-			}
-			updateFields["metadata"] = protoMeta
+			patch.Category = &category
 		}
 
-		if len(updateFields) == 0 {
-			h.logger.Error().Msg("ошибка при обновлении компонента, не указаны поля")
+		if req.Dimensions != nil {
+			patch.Dimensions = converter.DimensionsToModel(*req.Dimensions)
+		}
+		if req.Manufacturer != nil {
+			patch.Manufacturer = converter.ManufacturerToModel(*req.Manufacturer)
+		}
+		if req.Metadata != nil {
+			metadata := make(map[string]componentDomain.Metadata, len(*req.Metadata))
+			for key, value := range *req.Metadata {
+				metadata[key] = componentDomain.Metadata(value)
+			}
+			patch.Metadata = &metadata
+		}
+
+		if patch == (componentDomain.ComponentPatch{}) {
 			w.WriteHeader(http.StatusBadRequest)
 			render.JSON(w, r, response.BadRequest("no fields to update"))
 			return
 		}
 
-		err := h.component.ExecuteUpdate(r.Context(), uuid, updateFields)
+		err := h.component.ExecuteUpdate(r.Context(), uuid, patch)
 		if err != nil {
 			if errors.Is(err, componentDomain.ErrComponentNotFound) {
 				w.WriteHeader(http.StatusNotFound)

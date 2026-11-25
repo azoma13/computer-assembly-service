@@ -1,6 +1,8 @@
 package converter
 
 import (
+	"fmt"
+
 	"google.golang.org/protobuf/types/known/timestamppb"
 
 	componentDomain "github.com/azoma13/computer-assembly-service/order/internal/domain/component"
@@ -114,11 +116,13 @@ func DomainToGrpcComponent(domainComp *componentDomain.Component) *componentV1.C
 		Metadata:      convertDomainMetadataToGrpc(domainComp.Metadata),
 	}
 
-	grpcComp.Dimensions = &componentV1.Dimensions{
-		Length: domainComp.Dimensions.Length,
-		Width:  domainComp.Dimensions.Width,
-		Height: domainComp.Dimensions.Height,
-		Weight: domainComp.Dimensions.Weight,
+	if dimensions := domainComp.Dimensions; dimensions != (componentDomain.Dimensions{}) {
+		grpcComp.Dimensions = &componentV1.Dimensions{
+			Length: dimensions.Length,
+			Width:  dimensions.Width,
+			Height: dimensions.Height,
+			Weight: dimensions.Weight,
+		}
 	}
 
 	grpcComp.Manufacturer = &componentV1.Manufacturer{
@@ -202,6 +206,9 @@ func DomainToGrpcComponentFilter(filter componentDomain.FilterComponent) *compon
 		Categories:            categories,
 		ManufacturerCountries: filter.ManufacturerCountries,
 		Tags:                  filter.Tags,
+		Page:                  filter.Page,
+		PerPage:               filter.PerPage,
+		Search:                filter.Search,
 	}
 }
 
@@ -216,4 +223,14 @@ func MapDomainPaymentMethodToGrpc(method orderDomain.PaymentMethod) paymentV1.Pa
 	default:
 		return paymentV1.PaymentMethod_PAYMENT_METHOD_UNDEFINED
 	}
+}
+
+func ParseComponentCategory(value string) (componentDomain.Category, error) {
+	for protoCategory, category := range categoryMappingGrpc {
+		if value == string(category) || value == protoCategory.String() {
+			return category, nil
+		}
+	}
+
+	return "", fmt.Errorf("unknown category %q", value)
 }

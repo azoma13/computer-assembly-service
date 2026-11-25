@@ -59,7 +59,7 @@ func categoryToProto(category componentDomain.Category) componentV1.Category {
 func dimensionsToProto(dimensions componentDomain.Dimensions) *componentV1.Dimensions {
 	return &componentV1.Dimensions{
 		Length: dimensions.Length,
-		Width: dimensions.Width,
+		Width:  dimensions.Width,
 		Height: dimensions.Height,
 		Weight: dimensions.Weight,
 	}
@@ -112,29 +112,35 @@ func ComponentsFilterToModel(filter *componentV1.FilterComponents) componentDoma
 
 	componentsNames := make([]string, 0, len(filter.Names))
 	if len(filter.Names) > 0 {
-		componentsUUIDs = filter.Names
+		componentsNames = filter.Names
 	}
 
 	componentsTags := make([]string, 0, len(filter.Tags))
 	if len(filter.Tags) > 0 {
-		componentsUUIDs = filter.Tags
+		componentsTags = filter.Tags
 	}
 
 	componentsManufacturerCountries := make([]string, 0, len(filter.ManufacturerCountries))
 	if len(filter.ManufacturerCountries) > 0 {
-		componentsUUIDs = filter.ManufacturerCountries
+		componentsManufacturerCountries = filter.ManufacturerCountries
 	}
 
 	componentsCategories := make([]componentDomain.Category, 0, len(filter.Categories))
 	if len(filter.Categories) > 0 {
 		for _, c := range filter.Categories {
-			componentsCategories = append(componentsCategories, componentDomain.Category(c.String()))
+			componentsCategories = append(componentsCategories, ProtoToCategory(c))
 		}
 	}
 
 	return componentDomain.FilterComponents{
+		Page:                  filter.Page,
+		PerPage:               filter.PerPage,
+		Search:                filter.Search,
 		Uuids:                 componentsUUIDs,
 		Names:                 componentsNames,
+		MinPrice:              filter.MinPrice,
+		MaxPrice:              filter.MaxPrice,
+		MinQuantityStock:      filter.QuantityStock,
 		Categories:            componentsCategories,
 		ManufacturerCountries: componentsManufacturerCountries,
 		Tags:                  componentsTags,
@@ -169,7 +175,7 @@ func ProtoToComponent(pb *componentV1.Component) componentDomain.Component {
 		Category:      ProtoToCategory(pb.Category),
 		Dimensions:    ProtoToDimensions(pb.Dimensions),
 		Manufacturer:  ProtoToManufacturer(pb.Manufacturer),
-		Tags: 		   pb.Tags,
+		Tags:          pb.Tags,
 		Metadata:      ProtoToMetadata(pb.Metadata),
 		CreatedAt:     pb.CreatedAt.AsTime(),
 		UpdatedAt:     updatedAt,
@@ -203,9 +209,13 @@ func ProtoToCategory(cat componentV1.Category) componentDomain.Category {
 }
 
 func ProtoToDimensions(dimensions *componentV1.Dimensions) componentDomain.Dimensions {
+	if dimensions == nil {
+		return componentDomain.Dimensions{}
+	}
+
 	return componentDomain.Dimensions{
 		Length: dimensions.Length,
-		Width: dimensions.Width,
+		Width:  dimensions.Width,
 		Height: dimensions.Height,
 		Weight: dimensions.Weight,
 	}

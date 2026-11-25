@@ -69,9 +69,13 @@ func (r *ComponentRepository) Delete(ctx context.Context, uuid string) error {
 	fn := "component.internal.infrastructure.mongodb.Delete"
 
 	filter := bson.M{"uuid": uuid}
-	_, err := r.collection.DeleteOne(ctx, filter)
+	result, err := r.collection.DeleteOne(ctx, filter)
 	if err != nil {
 		return fmt.Errorf("%s: %w", fn, err)
+	}
+
+	if result.DeletedCount == 0 {
+		return componentDomain.ErrComponentNotFound
 	}
 
 	return nil
@@ -122,7 +126,7 @@ func (r *ComponentRepository) List(ctx context.Context, filter componentDomain.F
 		mongoFilter["quantity_stock"] = bson.M{"$gte": filter.MinQuantityStock}
 	}
 
-	findOpts := options.Find()
+	findOpts := options.Find().SetSort(bson.D{{Key: "uuid", Value: 1}})
 	if filter.PerPage > 0 {
 		findOpts.SetLimit(filter.PerPage)
 		page := filter.Page
@@ -151,18 +155,45 @@ func (r *ComponentRepository) List(ctx context.Context, filter componentDomain.F
 	return result, nil
 }
 
-func (r *ComponentRepository) Update(ctx context.Context, uuid string, component componentDomain.Component) error {
-	fn := "component.internal.infrastructure.mongodb.Update"
+func (r *ComponentRepository) Update(
+	ctx context.Context,
+	uuid string,
+	component componentDomain.Component,
+	fields []string,
+) error {
+	doc := ModelToComponent(component)
+	mutableFields := bson.M{
+		"name":           doc.Name,
+		"description":    doc.Description,
+		"price":          doc.Price,
+		"quantity_stock": doc.QuantityStock,
+		"category":       doc.Category,
+		"dimensions":     doc.Dimensions,
+		"manufacturer":   doc.Manufacturer,
+		"tags":           doc.Tags,
+		"metadata":       doc.Metadata,
+	}
 
-	filter := bson.M{"uuid": uuid}
-	now := time.Now()
-	component.UpdatedAt = &now
+	set := mutableFields
+	if fields != nil {
+		set = make(bson.M, len(fields)+1)
+		for _, field := range fields {
+			value, ok := mutableFields[field]
+			if !ok {
+				return fmt.Errorf("%w: %s", componentDomain.ErrInvalidUpdateField, field)
+			}
+			set[field] = value
+		}
+	}
+	set["updated_at"] = time.Now()
 
-	update := bson.M{"$set": ModelToComponent(component)}
-
-	result, err := r.collection.UpdateOne(ctx, filter, update)
+	result, err := r.collection.UpdateOne(
+		ctx,
+		bson.M{"uuid": uuid},
+		bson.M{"$set": set},
+	)
 	if err != nil {
-		return fmt.Errorf("%s: %w", fn, err)
+		return fmt.Errorf("update component: %w", err)
 	}
 	if result.MatchedCount == 0 {
 		return componentDomain.ErrComponentNotFound

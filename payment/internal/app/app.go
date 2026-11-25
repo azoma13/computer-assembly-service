@@ -12,7 +12,7 @@ import (
 	v1 "github.com/azoma13/computer-assembly-service/payment/internal/transport/grpc/payment/v1"
 	"github.com/azoma13/computer-assembly-service/payment/internal/usecase"
 	grpcserver "github.com/azoma13/computer-assembly-service/shared/grpcserver"
-	"github.com/azoma13/computer-assembly-service/shared/zeroLogger"
+	zeroLogger "github.com/azoma13/computer-assembly-service/shared/zeroLogger"
 	protovalidate_middleware "github.com/grpc-ecosystem/go-grpc-middleware/v2/interceptors/protovalidate"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/reflection"
@@ -55,6 +55,7 @@ func Run(configPath string) {
 	if err != nil {
 		logger.Fatal().Str("error", err.Error()).Msg("failed to create gRPC server")
 	}
+	grpcSrv.Start()
 
 	logger.Info().Msg("Configuring graceful shutdown...")
 	interrupt := make(chan os.Signal, 1)

@@ -10,7 +10,7 @@ import (
 
 	orderDomain "github.com/azoma13/computer-assembly-service/order/internal/domain/order"
 	"github.com/azoma13/computer-assembly-service/order/internal/transport/model"
-	response "github.com/azoma13/computer-assembly-service/shared/api"
+	"github.com/azoma13/computer-assembly-service/shared/response"
 )
 
 // Update godoc

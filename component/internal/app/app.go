@@ -19,7 +19,7 @@ import (
 	"github.com/azoma13/computer-assembly-service/component/internal/usecase"
 	grpcserver "github.com/azoma13/computer-assembly-service/shared/grpcserver"
 	mongodbPkg "github.com/azoma13/computer-assembly-service/shared/mongodb"
-	"github.com/azoma13/computer-assembly-service/shared/zeroLogger"
+	zeroLogger "github.com/azoma13/computer-assembly-service/shared/zeroLogger"
 )
 
 func Run(configPath string) {
@@ -38,7 +38,7 @@ func Run(configPath string) {
 	logger.Info().Msg("Starting component service")
 
 	logger.Info().Msg("Initializing mongodb...")
-	mg, err := mongodbPkg.New(logger, mongodbPkg.URI(cfg.URI), mongodbPkg.MaxPoolSize(cfg.MaxPollSize))
+	mg, err := mongodbPkg.New(context.Background(), logger, mongodbPkg.URI(cfg.URI), mongodbPkg.MaxPoolSize(cfg.MaxPollSize))
 	if err != nil {
 		logger.Fatal().Str("error", err.Error()).Msg("failed connect to mongodb")
 	}
@@ -76,6 +76,7 @@ func Run(configPath string) {
 	if err != nil {
 		logger.Fatal().Str("error", err.Error()).Msg("failed to create gRPC server")
 	}
+	grpcSrv.Start()
 
 	logger.Info().Msg("Configuring graceful shutdown...")
 	interrupt := make(chan os.Signal, 1)

@@ -1,27 +1,30 @@
 package grpcserver
 
-import "time"
+import (
+	"strings"
+	"time"
+)
 
-// Option определяет функцию для конфигурации Server.
+// Option — функция, применяющая настройки к Server.
 type Option func(*Server)
 
-// Port задаёт порт для прослушивания.
+// Port задаёт порт, на котором будет слушать gRPC-сервер.
 func Port(port string) Option {
 	return func(s *Server) {
-		s.addr = ":" + port
+		s.addr = ":" + strings.TrimPrefix(port, ":")
 	}
 }
 
-// Addr задаёт полный адрес прослушивания (например, ":50051" или "0.0.0.0:50051").
+// Addr задаёт адрес и порт, на котором будет слушать gRPC-сервер.
 func Addr(addr string) Option {
 	return func(s *Server) {
 		s.addr = addr
 	}
 }
 
-// ShutdownTimeout устанавливает таймаут graceful остановки.
-func ShutdownTimeout(d time.Duration) Option {
+// ShutdownTimeout задаёт таймаут завершения работы gRPC-сервера.
+func ShutdownTimeout(timeout time.Duration) Option {
 	return func(s *Server) {
-		s.shutdownTimeout = d
+		s.shutdownTimeout = timeout
 	}
 }

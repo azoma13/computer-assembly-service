@@ -14,7 +14,7 @@ type Component struct {
 	Name          string              `bson:"name"`
 	Description   string              `bson:"description"`
 	Price         float64             `bson:"price"`
-	QuantityStock int64               `bson:"quantity stock"`
+	QuantityStock int64               `bson:"quantity_stock"`
 	Category      Category            `bson:"category"`
 	Dimensions    Dimensions          `bson:"dimensions"`
 	Manufacturer  Manufacturer        `bson:"manufacturer"`

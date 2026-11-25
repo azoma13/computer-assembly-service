@@ -8,7 +8,7 @@ import (
 
 	"github.com/azoma13/computer-assembly-service/order/internal/transport/converter"
 	_ "github.com/azoma13/computer-assembly-service/order/internal/transport/model"
-	response "github.com/azoma13/computer-assembly-service/shared/api"
+	response "github.com/azoma13/computer-assembly-service/shared/response"
 )
 
 // ByID godoc

@@ -7,10 +7,11 @@ import (
 
 	"github.com/go-chi/render"
 
+	clientConverter "github.com/azoma13/computer-assembly-service/order/internal/client/converter"
 	componentDomain "github.com/azoma13/computer-assembly-service/order/internal/domain/component"
 	"github.com/azoma13/computer-assembly-service/order/internal/transport/converter"
 	"github.com/azoma13/computer-assembly-service/order/internal/transport/model"
-	response "github.com/azoma13/computer-assembly-service/shared/api"
+	response "github.com/azoma13/computer-assembly-service/shared/response"
 )
 
 // List godoc
@@ -62,7 +63,10 @@ func (h *ComponentHandler) List() http.HandlerFunc {
 			}
 		}
 
-		filter.Search = r.URL.Query().Get("query")
+		filter.Search = r.URL.Query().Get("search")
+		if filter.Search == "" {
+			filter.Search = r.URL.Query().Get("query")
+		}
 
 		if uuids := r.URL.Query().Get("uuids"); uuids != "" {
 			filter.UUIDs = strings.Split(uuids, ",")
@@ -107,9 +111,14 @@ func (h *ComponentHandler) List() http.HandlerFunc {
 		}
 
 		if category := r.URL.Query().Get("categories"); category != "" {
-			categoryStr := strings.Split(category, ",")
-			for i := range categoryStr {
-				filter.Categories = append(filter.Categories, componentDomain.Category(categoryStr[i]))
+			for _, raw := range strings.Split(category, ",") {
+				parsed, err := clientConverter.ParseComponentCategory(strings.TrimSpace(raw))
+				if err != nil {
+					render.Status(r, http.StatusBadRequest)
+					render.JSON(w, r, response.BadRequest("invalid category"))
+					return
+				}
+				filter.Categories = append(filter.Categories, parsed)
 			}
 		}
 

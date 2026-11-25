@@ -3,6 +3,7 @@ package v1
 import (
 	"context"
 	"errors"
+	"slices"
 
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
@@ -14,7 +15,28 @@ import (
 )
 
 func (s *serverAPI) Update(ctx context.Context, req *componentV1.UpdateRequest) (*emptypb.Empty, error) {
-	err := s.componentUC.Update.Execute(ctx, req.Uuid, converter.ProtoToComponent(req.GetComponent()))
+	var fields []string
+
+	if mask := req.GetUpdateMask(); mask != nil {
+		fields = mask.GetPaths()
+		if len(fields) == 0 {
+			return nil, status.Error(codes.InvalidArgument, "update mask is empty")
+		}
+	}
+
+	if slices.Contains(fields, "dimensions") && req.GetComponent().GetDimensions() == nil {
+		return nil, status.Error(codes.InvalidArgument, "dimensions is required by update_mask")
+	}
+
+	err := s.componentUC.Update.Execute(
+		ctx,
+		req.GetUuid(),
+		converter.ProtoToComponent(req.GetComponent()),
+		fields,
+	)
+	if errors.Is(err, componentDomain.ErrInvalidUpdateField) {
+		return nil, status.Error(codes.InvalidArgument, err.Error())
+	}
 	if err != nil {
 		if errors.Is(err, componentDomain.ErrComponentNotFound) {
 			return nil, status.Errorf(codes.NotFound, "component not found: uuid{%s}", req.Uuid)

@@ -149,7 +149,7 @@ tasks:
       - task: tools:run
         vars:
           {
-            CLI_ARGS: 'sh -c "BUF_INSECURE=true buf mod update && buf generate --path shared/proto/component/v1"'
+            CLI_ARGS: 'sh -c "BUF_INSECURE=true buf generate --path shared/proto/component/v1"'
           }
 
   proto:gen-payment:
@@ -159,7 +159,17 @@ tasks:
       - task: tools:run
         vars:
           {
-            CLI_ARGS: 'sh -c "BUF_INSECURE=true buf mod update && buf generate --path shared/proto/payment/v1"'
+            CLI_ARGS: 'sh -c "BUF_INSECURE=true buf generate --path shared/proto/payment/v1"'
+          }
+
+  proto:deps-update:
+    desc: 'Обновить закреплённые зависимости Buf в buf.lock'
+    cmds:
+      - echo "- Update Buf dependencies"
+      - task: tools:run
+        vars:
+          {
+            CLI_ARGS: 'sh -c "BUF_INSECURE=true buf dep update"'
           }
   compose:
     desc: 'Запуск всех сервисов'
