@@ -27,13 +27,14 @@ func (c *PaymentClient) PayOrder(ctx context.Context, orderUUID, userUUID string
 	if err := uuid.Validate(res.GetTransactionUuid()); err != nil {
 		return orderDomain.Payment{}, fmt.Errorf("%s: invalid transaction UUID: %w", fn, err)
 	}
-	if err := res.GetCreatedAt().CheckValid(); err != nil {
+	paymentAt := res.GetPaymentAt()
+	if err := paymentAt.CheckValid(); err != nil {
 		return orderDomain.Payment{}, fmt.Errorf("%s: invalid payment timestamp: %w", fn, err)
 	}
 
 	return orderDomain.Payment{
 		TransactionUUID: res.TransactionUuid,
 		PaymentMethod:   &paymentMethod,
-		PaymentAt:       res.CreatedAt.AsTime(),
+		PaymentAt:       paymentAt.AsTime(),
 	}, nil
 }

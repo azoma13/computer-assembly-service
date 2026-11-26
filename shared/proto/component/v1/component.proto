@@ -19,7 +19,7 @@ service Components {
 
 // CreateRequest предоставляет запрос на создание компонента.
 message CreateRequest {
-  Component component = 1;
+  Component component = 1 [(buf.validate.field).required = true];
 }
 
 // ByIDResponse предоставляет ответ на создание компонента.
@@ -34,7 +34,7 @@ message ByIDRequest {
 
 // ByIDResponse предоставляет ответ на получение компонента по UUID.
 message ByIDResponse {
-  Component component = 1;
+  Component component = 1 [(buf.validate.field).required = true];
 }
 
 // DeleteRequest предоставляет запрос на удаление компонента по UUID.
