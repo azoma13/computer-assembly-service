@@ -9,24 +9,34 @@ import (
 
 func (uc *OrderUseCase) ExecuteByID(ctx context.Context, uuid string) (*orderDomain.Order, error) {
 	fn := "internal.usecase.order.byID"
-	logs := uc.logger.Error().Str("fn", fn)
+
+	id, err := parseUUID(uuid, "order")
+	if err != nil {
+		return nil, err
+	}
+	logs := uc.logger.With().Str("fn", fn).Str("order_uuid", id).Logger()
 
 	order, err := uc.orderRepo.ByID(ctx, uuid)
 	if err != nil {
-		logs.Str("error", err.Error()).Msg("failed to get order by id")
+		logs.Error().Str("error", err.Error()).Msg("failed to get order by id")
 		return &orderDomain.Order{}, err
 	}
-
-	filter := componentDomain.FilterComponent{
-		UUIDs: order.ComponentUUIDs,
+	if len(order.ComponentUUIDs) == 0 {
+		return order, nil
 	}
 
-	components, err := uc.componentClient.List(ctx, filter)
+	components, err := uc.lookupComponents(ctx, order.ComponentUUIDs)
 	if err != nil {
-		logs.Str("error", err.Error()).Msg("failed to get list components by filter")
+		logs.Error().Str("error", err.Error()).Msg("failed to get list components by filter")
 		return nil, err
 	}
-	order.Components = components
+
+	order.Components = make([]*componentDomain.Component, 0, len(order.ComponentUUIDs))
+	for _, componentUUID := range order.ComponentUUIDs {
+		if component, found := components[componentUUID]; found {
+			order.Components = append(order.Components, component)
+		}
+	}
 
 	return order, nil
 }

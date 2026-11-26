@@ -9,20 +9,23 @@ import (
 	"github.com/go-chi/render"
 
 	orderDomain "github.com/azoma13/computer-assembly-service/order/internal/domain/order"
+	"github.com/azoma13/computer-assembly-service/order/internal/transport/converter"
 	"github.com/azoma13/computer-assembly-service/order/internal/transport/model"
 	"github.com/azoma13/computer-assembly-service/shared/response"
 )
 
 // PayOrder godoc
-// @Summary Оплатить заказ оп id
-// @Description Оплатить заказ оп id
+// @Summary Оплатить заказ по id
+// @Description Оплатить заказ по id
 // @Tags order
 // @Accept json
 // @Produce json
 // @Param id path string true "Order UUID"
 // @Param request body model.PayOrderRequest true "Оплата заказа"
-// @Success 200
+// @Success 200 {object} model.PayOrderResponse
 // @Failure 400 {object} response.Response
+// @Failure 404 {object} response.Response
+// @Failure 409 {object} response.Response
 // @Failure 500 {object} response.Response
 // @Router /api/v1/orders/{id}/pay_order [post]
 func (h *OrderHandler) PayOrder() http.HandlerFunc {
@@ -44,7 +47,7 @@ func (h *OrderHandler) PayOrder() http.HandlerFunc {
 			return
 		}
 
-		_, err := h.order.ExecutePay(r.Context(), uuid, req.UserUUID, orderDomain.PaymentMethod(req.Method))
+		payment, err := h.order.ExecutePay(r.Context(), uuid, req.UserUUID, orderDomain.PaymentMethod(req.Method))
 		if err != nil {
 			if errors.Is(err, orderDomain.ErrOrderNotFound) {
 				w.WriteHeader(http.StatusNotFound)
@@ -58,6 +61,9 @@ func (h *OrderHandler) PayOrder() http.HandlerFunc {
 			return
 		}
 
-		render.JSON(w, r, response.OK())
+		render.JSON(w, r, model.PayOrderResponse{
+			Status:  response.StatusOK,
+			Payment: converter.PaymentToResponse(payment),
+		})
 	}
 }

@@ -3,81 +3,89 @@ package order
 import (
 	"context"
 	"fmt"
+	"slices"
 	"strings"
 
-	componentDomain "github.com/azoma13/computer-assembly-service/order/internal/domain/component"
 	orderDomain "github.com/azoma13/computer-assembly-service/order/internal/domain/order"
 )
 
 func (uc *OrderUseCase) ExecuteUpdate(ctx context.Context, uuid string, update orderDomain.UpdateOrder) error {
 	fn := "internal.usecase.order.update"
-	logs := uc.logger.Error().Str("fn", fn)
-
-	order, err := uc.orderRepo.ByID(ctx, uuid)
+	id, err := parseUUID(uuid, "order")
 	if err != nil {
-		logs.Str("error", err.Error()).Msg("failed to get order by uuid")
 		return err
 	}
 
-	if order.Status != orderDomain.OrderStatusExpectPayment {
-		logs.Str("error", "failed status order prevents the update").Msg("failed to update order by uuid")
-		return fmt.Errorf("%s: %s", fn, "failed status order prevents the update")
-	}
+	logs := uc.logger.With().Str("fn", fn).Str("order_uuid", id).Logger()
 
-	newComponents := make([]string, 0, len(order.ComponentUUIDs)-len(update.DeleteOrders)+len(update.AddOrders))
-	for _, componentUUID := range order.ComponentUUIDs {
-		_, ok := update.DeleteOrders[componentUUID]
-		if ok {
-			continue
-		}
-
-		newComponents = append(newComponents, componentUUID)
-	}
-
-	for componentUUID := range update.AddOrders {
-		newComponents = append(newComponents, componentUUID)
-	}
-
-	order.ComponentUUIDs = newComponents
-
-	filter := componentDomain.FilterComponent{
-		UUIDs: order.ComponentUUIDs,
-	}
-
-	components, err := uc.componentClient.List(ctx, filter)
+	additions, err := componentIDs(update.AddComponentUUIDs)
 	if err != nil {
-		logs.Str("error", err.Error()).Msg("failed to get list components by filter")
+		logs.Error().Str("missing", strings.Join(additions, ",")).Msg("some additions components failed to parse")
+
 		return err
 	}
 
-	if len(components) != len(order.ComponentUUIDs) {
-		foundMap := make(map[string]bool)
-		for _, comp := range components {
-			foundMap[comp.UUID] = true
-		}
-		var missing []string
-		for _, uuid := range order.ComponentUUIDs {
-			if !foundMap[uuid] {
-				missing = append(missing, uuid)
-			}
-		}
-		logs.Str("missing", strings.Join(missing, ",")).Msg("some components not found")
-		return fmt.Errorf("components not found: %v", missing)
-	}
-
-	var totalPrice float64
-	for _, comp := range components {
-		totalPrice += comp.Price
-	}
-	order.TotalPrice = totalPrice
-
-	if order.Status == "" {
-		order.Status = orderDomain.OrderStatusExpectPayment
-	}
-
-	err = uc.orderRepo.Update(ctx, *order)
+	deletions, err := componentIDs(update.DeleteComponentUUIDs)
 	if err != nil {
-		logs.Str("error", err.Error()).Msg("failed to update order by id")
+		logs.Error().Str("missing", strings.Join(deletions, ",")).Msg("some deletions components failed to parse")
+		return err
+	}
+	if len(additions) == 0 && len(deletions) == 0 {
+		logs.Error().Msg("no component changes specified")
+		return fmt.Errorf("%w: no component changes specified", orderDomain.ErrInvalidOrder)
+	}
+
+	remove := make(map[string]struct{}, len(deletions))
+	for _, id := range deletions {
+		remove[id] = struct{}{}
+	}
+	for _, id := range additions {
+		if _, ok := remove[id]; ok {
+			return fmt.Errorf("%w: component %s is both added and removed", orderDomain.ErrInvalidOrder, id)
+		}
+	}
+
+	order, err := uc.orderRepo.ByID(ctx, id)
+	if err != nil {
+		logs.Error().Str("error", err.Error()).Msg("failed to load order for update")
+		return err
+	}
+
+	if order.Status != orderDomain.OrderStatusExpectPayment || order.PaymentPending {
+		return orderDomain.ErrOrderConflict
+	}
+	ids := make([]string, 0, len(order.ComponentUUIDs)+len(additions))
+	present := make(map[string]struct{}, cap(ids))
+	for _, id := range order.ComponentUUIDs {
+		if _, deleted := remove[id]; !deleted {
+			ids = append(ids, id)
+			present[id] = struct{}{}
+		}
+	}
+	for _, id := range additions {
+		if _, ok := present[id]; !ok {
+			ids = append(ids, id)
+		}
+	}
+	if len(ids) == 0 {
+		logs.Warn().Msg("an order must contain at least one component")
+		return fmt.Errorf("%w: an order must contain at least one component", orderDomain.ErrInvalidOrder)
+	}
+	if slices.Equal(order.ComponentUUIDs, ids) {
+		return nil
+	}
+
+	total, err := uc.calculateTotal(ctx, ids)
+	if err != nil {
+		logs.Error().Str("error", err.Error()).Msg("failed to calculate order total")
+		return err
+	}
+
+	order.ComponentUUIDs = ids
+	order.TotalPrice = total
+
+	if err := uc.orderRepo.UpdateComponents(ctx, *order); err != nil {
+		logs.Error().Str("error", err.Error()).Msg("failed to update order by id")
 		return err
 	}
 

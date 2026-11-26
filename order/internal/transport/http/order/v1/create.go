@@ -1,11 +1,9 @@
 package order
 
 import (
-	"errors"
 	"net/http"
 
 	"github.com/go-chi/render"
-	"github.com/go-playground/validator/v10"
 
 	"github.com/azoma13/computer-assembly-service/order/internal/transport/converter"
 	"github.com/azoma13/computer-assembly-service/order/internal/transport/model"
@@ -32,13 +30,10 @@ func (h *OrderHandler) Create() http.HandlerFunc {
 			return
 		}
 
-		if err := response.ValidateRequest(req); err != nil {
-			var validateErr validator.ValidationErrors
-			if errors.As(err, &validateErr) {
-				w.WriteHeader(http.StatusBadRequest)
-				render.JSON(w, r, response.ValidationError(validateErr))
-				return
-			}
+		if body, invalid := response.Validate(req); invalid {
+			w.WriteHeader(http.StatusBadRequest)
+			render.JSON(w, r, body)
+			return
 		}
 
 		uuid, err := h.order.ExecuteCreate(r.Context(), converter.CreateOrderRequestToDomain(&req))

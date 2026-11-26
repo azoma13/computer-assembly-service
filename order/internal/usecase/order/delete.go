@@ -4,11 +4,16 @@ import "context"
 
 func (uc *OrderUseCase) ExecuteDelete(ctx context.Context, uuid string) error {
 	fn := "internal.usecase.order.delete"
-	logs := uc.logger.Error().Str("fn", fn)
 
-	err := uc.orderRepo.Delete(ctx, uuid)
+	id, err := parseUUID(uuid, "order")
 	if err != nil {
-		logs.Str("error", err.Error()).Msg("failed to delete order by id")
+		return err
+	}
+
+	logs := uc.logger.With().Str("fn", fn).Str("order_uuid", id).Logger()
+	err = uc.orderRepo.Delete(ctx, id)
+	if err != nil {
+		logs.Error().Str("error", err.Error()).Msg("failed to delete order by id")
 		return err
 	}
 

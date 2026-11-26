@@ -9,13 +9,15 @@ import (
 )
 
 type Order struct {
-	UUID           string         `db:"uuid"`
-	UserUUID       sql.NullString `db:"user_uuid"`
-	ComponentUUIDs pq.StringArray `db:"component_uuids"`
-	TotalPrice     float64        `db:"total_price"`
-	Status         string         `db:"status"`
-	UpdatedAt      *time.Time     `db:"updated_at"`
-	CreatedAt      time.Time      `db:"created_at"`
+	UUID                 string         `db:"uuid"`
+	UserUUID             sql.NullString `db:"user_uuid"`
+	ComponentUUIDs       pq.StringArray `db:"component_uuids"`
+	TotalPrice           float64        `db:"total_price"`
+	Status               string         `db:"status"`
+	Revision             int64          `db:"revision"`
+	PendingPaymentMethod sql.NullString `db:"pending_payment_method"`
+	UpdatedAt            *time.Time     `db:"updated_at"`
+	CreatedAt            time.Time      `db:"created_at"`
 }
 
 type Payment struct {
@@ -61,6 +63,8 @@ func OrderDBToDomain(orderDB *Order) *orderDomain.Order {
 		ComponentUUIDs: orderDB.ComponentUUIDs,
 		TotalPrice:     orderDB.TotalPrice,
 		Status:         orderDomain.OrderStatus(orderDB.Status),
+		Revision:       orderDB.Revision,
+		PaymentPending: orderDB.PendingPaymentMethod.Valid,
 		UpdatedAt:      orderDB.UpdatedAt,
 		CreatedAt:      orderDB.CreatedAt,
 	}

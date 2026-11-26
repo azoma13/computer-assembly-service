@@ -8,11 +8,8 @@ import (
 func DomainOrderToResponseByID(order *orderDomain.Order) model.ByIDOrderResponse {
 	var payment *model.Payment
 	if order.Payment != nil {
-		payment = &model.Payment{
-			TransactionUUID: order.Payment.TransactionUUID,
-			Method:          (*model.PaymentMethod)(order.Payment.PaymentMethod),
-			PaymentAt:       order.Payment.PaymentAt,
-		}
+		result := PaymentToResponse(*order.Payment)
+		payment = &result
 	}
 
 	var components []*model.ByIDComponentResponse
@@ -38,5 +35,13 @@ func CreateOrderRequestToDomain(order *model.CreateOrderRequest) orderDomain.Ord
 	return orderDomain.Order{
 		UserUUID:       order.UserUUID,
 		ComponentUUIDs: order.ComponentUUIDs,
+	}
+}
+
+func PaymentToResponse(payment orderDomain.Payment) model.Payment {
+	return model.Payment{
+		TransactionUUID: payment.TransactionUUID,
+		Method:          (*model.PaymentMethod)(payment.PaymentMethod),
+		PaymentAt:       payment.PaymentAt,
 	}
 }

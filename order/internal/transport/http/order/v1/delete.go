@@ -18,6 +18,8 @@ import (
 // @Param id path string true "Order ID"
 // @Success 200
 // @Failure 400 {object} response.Response
+// @Failure 404 {object} response.Response
+// @Failure 409 {object} response.Response
 // @Failure 500 {object} response.Response
 // @Router /api/v1/orders/{id} [delete]
 func (h *OrderHandler) Delete() http.HandlerFunc {

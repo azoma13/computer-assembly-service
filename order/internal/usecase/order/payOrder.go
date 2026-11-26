@@ -2,46 +2,53 @@ package order
 
 import (
 	"context"
-	"errors"
+	"fmt"
 
 	orderDomain "github.com/azoma13/computer-assembly-service/order/internal/domain/order"
+	"github.com/google/uuid"
 )
 
-func (uc *OrderUseCase) ExecutePay(ctx context.Context, orderUUID, userUUID string, method orderDomain.PaymentMethod) (int64, error) {
-	fn := "internal.usecase.order.payOrder"
-	logs := uc.logger.Error().Str("fn", fn)
-
-	order, err := uc.orderRepo.ByID(ctx, orderUUID)
+func (uc *OrderUseCase) ExecutePay(ctx context.Context, orderUUID, userUUID string, method orderDomain.PaymentMethod) (orderDomain.Payment, error) {
+	const fn = "internal.usecase.order.payOrder"
+	userID, err := uuid.Parse(userUUID)
 	if err != nil {
-		logs.Str("error", err.Error()).Msg("failed to get order by uuid")
-		return 0, err
+		return orderDomain.Payment{}, fmt.Errorf("%w: invalid user UUID", orderDomain.ErrInvalidOrder)
 	}
 
-	if order.Status != orderDomain.OrderStatusExpectPayment {
-		logs.Msg("order status is not expect payment")
-		return 0, errors.New("order status is not expect payment")
+	switch method {
+	case orderDomain.PaymentMethodCash, orderDomain.PaymentMethodCard, orderDomain.PaymentMethodSbp:
+	default:
+		return orderDomain.Payment{}, fmt.Errorf("%w: invalid payment method", orderDomain.ErrInvalidOrder)
 	}
-	transactionUUID, err := uc.paymentClient.PayOrder(ctx, orderUUID, userUUID, method)
+
+	logger := uc.logger.With().Str("fn", fn).Str("order_uuid", orderUUID).Logger()
+	stored, err := uc.paymentRepo.PreparePayment(ctx, orderUUID, userID.String(), method)
 	if err != nil {
-		logs.Str("error", err.Error()).Msg("failed to create component")
-		return 0, err
+		logger.Error().Err(err).Msg("failed to prepare order payment")
+		return orderDomain.Payment{}, err
+	}
+	if stored != nil {
+		logger.Debug().Msg("returning stored payment")
+		return *stored, nil
 	}
 
-	id, err := uc.paymentRepo.Create(ctx, orderUUID, orderDomain.Payment{
-		TransactionUUID: transactionUUID.TransactionUUID,
-		PaymentMethod:   &method,
-		PaymentAt:       transactionUUID.PaymentAt,
-	})
+	payment, err := uc.paymentClient.PayOrder(ctx, orderUUID, userID.String(), method)
 	if err != nil {
-		logs.Str("error", err.Error()).Msg("failed to create payment record")
-		return 0, err
+		logger.Warn().Err(err).Msg("payment RPC failed; reservation retained for retry")
+		return orderDomain.Payment{}, fmt.Errorf("pay order: %w", err)
 	}
 
-	order.Status = orderDomain.OrderStatusPaid
-	if err = uc.orderRepo.Update(ctx, *order); err != nil {
-		logs.Str("error", err.Error()).Msg("failed to update order by uuid")
-		return 0, err
+	saved, created, err := uc.paymentRepo.CompletePayment(ctx, orderUUID, method, payment)
+	if err != nil {
+		logger.Error().Err(err).Msg("failed to complete order payment")
+		return orderDomain.Payment{}, err
 	}
 
-	return id, nil
+	if created {
+		logger.Info().Msg("order payment committed")
+	} else {
+		logger.Debug().Msg("returning stored payment")
+	}
+
+	return saved, nil
 }

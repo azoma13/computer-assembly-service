@@ -25,7 +25,7 @@ func NewOrderRepository(db *sqlx.DB) *OrderRepository {
 func (r *OrderRepository) ByID(ctx context.Context, uuid string) (*orderDomain.Order, error) {
 	fn := "order.internal.infrastructure.sqlx.orderRepository.ByID"
 
-	query := `SELECT * FROM orders WHERE uuid = $1`
+	const query = `SELECT uuid, user_uuid, component_uuids, total_price, status, updated_at, created_at, revision, pending_payment_method FROM orders WHERE uuid = $1`
 
 	var order Order
 	if err := r.db.QueryRowxContext(ctx, query, uuid).StructScan(&order); err != nil {
@@ -41,7 +41,7 @@ func (r *OrderRepository) ByID(ctx context.Context, uuid string) (*orderDomain.O
 func (r *OrderRepository) Create(ctx context.Context, order orderDomain.Order) (string, error) {
 	fn := "order.internal.infrastructure.sqlx.orderRepository.Create"
 
-	query := `
+	const query = `
 		INSERT INTO orders (uuid, user_uuid, component_uuids, total_price, status) 
 		VALUES ($1, $2, $3, $4, $5) 
 		RETURNING uuid`
@@ -70,7 +70,12 @@ func (r *OrderRepository) Create(ctx context.Context, order orderDomain.Order) (
 func (r *OrderRepository) Delete(ctx context.Context, uuid string) error {
 	fn := "order.internal.infrastructure.sqlx.orderRepository.Delete"
 
-	query := `DELETE FROM orders WHERE uuid = $1`
+	const query = `
+		DELETE FROM orders AS o
+		WHERE o.uuid = $1
+		  AND o.status = 'EXPECT_PAYMENT'
+		  AND o.pending_payment_method IS NULL
+		  AND NOT EXISTS (SELECT 1 FROM payments p WHERE p.order_uuid = o.uuid)`
 	result, err := r.db.ExecContext(ctx, query, uuid)
 	if err != nil {
 		return fmt.Errorf("%s: failed to delete order: %w", fn, err)
@@ -81,29 +86,36 @@ func (r *OrderRepository) Delete(ctx context.Context, uuid string) error {
 		return fmt.Errorf("%s: failed to delete order: %w", fn, err)
 	}
 
-	if rows == 0 {
-		return orderDomain.ErrOrderNotFound
+	if rows == 1 {
+		return nil
 	}
 
-	return nil
+	var exists bool
+	if err := r.db.GetContext(ctx, &exists, `SELECT EXISTS(SELECT 1 FROM orders WHERE uuid = $1)`, uuid); err != nil {
+		return fmt.Errorf("check whether order exists: %w", err)
+	}
+	if !exists {
+		return orderDomain.ErrOrderNotFound
+	}
+	return orderDomain.ErrOrderConflict
 }
 
 func (r *OrderRepository) List(ctx context.Context, filterOrder orderDomain.OrderFilter) ([]*orderDomain.Order, error) {
 	return nil, nil
 }
 
-func (r *OrderRepository) Update(ctx context.Context, order orderDomain.Order) error {
-	fn := "order.internal.infrastructure.sqlx.orderRepository.Update"
+func (r *OrderRepository) UpdateComponents(ctx context.Context, order orderDomain.Order) error {
+	fn := "order.internal.infrastructure.sqlx.orderRepository.UpdateComponents"
 
-	query := `
-        UPDATE orders SET
-            component_uuids = $2,
-            total_price = $3, 
-			status = $4
-        WHERE uuid = $1
-    `
+	const query = `
+		UPDATE orders AS o
+		SET component_uuids = $2, total_price = $3, revision = revision + 1
+		WHERE o.uuid = $1 AND o.revision = $4
+		  AND o.status = 'EXPECT_PAYMENT'
+		  AND o.pending_payment_method IS NULL
+		  AND NOT EXISTS (SELECT 1 FROM payments p WHERE p.order_uuid = o.uuid)`
 
-	result, err := r.db.ExecContext(ctx, query, order.UUID, pq.StringArray(order.ComponentUUIDs), order.TotalPrice, order.Status)
+	result, err := r.db.ExecContext(ctx, query, order.UUID, pq.StringArray(order.ComponentUUIDs), order.TotalPrice, order.Revision)
 	if err != nil {
 		return fmt.Errorf("%s: failed to update order: %w", fn, err)
 	}
@@ -112,9 +124,17 @@ func (r *OrderRepository) Update(ctx context.Context, order orderDomain.Order) e
 	if err != nil {
 		return fmt.Errorf("%s: failed to get rows affected: %w", fn, err)
 	}
-	if rows == 0 {
+	if rows == 1 {
+		return nil
+	}
+
+	var exists bool
+	if err := r.db.GetContext(ctx, &exists, `SELECT EXISTS(SELECT 1 FROM orders WHERE uuid = $1)`, order.UUID); err != nil {
+		return fmt.Errorf("%s: check whether order exists: %w", fn, err)
+	}
+	if !exists {
 		return orderDomain.ErrOrderNotFound
 	}
 
-	return nil
+	return orderDomain.ErrOrderConflict
 }

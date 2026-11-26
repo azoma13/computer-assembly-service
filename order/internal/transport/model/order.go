@@ -1,5 +1,7 @@
 package model
 
+import "github.com/azoma13/computer-assembly-service/shared/response"
+
 type OrderStatus string
 
 const (
@@ -33,6 +35,11 @@ type (
 
 	CreateOrderResponse struct {
 		UUID string `json:"uuid"`
+	}
+
+	PayOrderResponse struct {
+		Status  response.StatusResponse `json:"status"`
+		Payment Payment                 `json:"payment"`
 	}
 
 	PayOrderRequest struct {

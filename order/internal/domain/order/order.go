@@ -34,6 +34,8 @@ type (
 		ComponentUUIDs []string
 		TotalPrice     float64
 		Status         OrderStatus
+		Revision       int64
+		PaymentPending bool
 		UpdatedAt      *time.Time
 		CreatedAt      time.Time
 
@@ -50,7 +52,7 @@ type (
 	OrderFilter struct{}
 
 	UpdateOrder struct {
-		DeleteOrders map[string]bool
-		AddOrders    map[string]bool
+		DeleteComponentUUIDs []string
+		AddComponentUUIDs    []string
 	}
 )
