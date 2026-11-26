@@ -19,7 +19,11 @@ func (c *ComponentClient) List(ctx context.Context, filter componentDomain.Filte
 
 	components := make([]*componentDomain.Component, 0, len(res.Components))
 	for _, comp := range res.Components {
-		components = append(components, converter.ComponentGrpcToDomain(comp))
+		component, err := converter.ComponentGrpcToDomain(comp)
+		if err != nil {
+			return nil, fmt.Errorf("%s: %w", fn, err)
+		}
+		components = append(components, component)
 	}
 
 	return components, nil

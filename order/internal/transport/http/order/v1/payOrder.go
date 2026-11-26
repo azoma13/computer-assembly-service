@@ -49,15 +49,20 @@ func (h *OrderHandler) PayOrder() http.HandlerFunc {
 
 		payment, err := h.order.ExecutePay(r.Context(), uuid, req.UserUUID, orderDomain.PaymentMethod(req.Method))
 		if err != nil {
-			if errors.Is(err, orderDomain.ErrOrderNotFound) {
-				w.WriteHeader(http.StatusNotFound)
-				render.JSON(w, r, response.Error("order not found"))
-
-				return
+			switch {
+			case errors.Is(err, orderDomain.ErrInvalidOrder):
+				render.Status(r, http.StatusBadRequest)
+				render.JSON(w, r, response.BadRequest(err.Error()))
+			case errors.Is(err, orderDomain.ErrOrderNotFound):
+				render.Status(r, http.StatusNotFound)
+				render.JSON(w, r, response.NotFound("order not found"))
+			case errors.Is(err, orderDomain.ErrOrderConflict):
+				render.Status(r, http.StatusConflict)
+				render.JSON(w, r, response.Error("order state conflict"))
+			default:
+				render.Status(r, http.StatusInternalServerError)
+				render.JSON(w, r, response.Error("failed to pay order"))
 			}
-			w.WriteHeader(http.StatusInternalServerError)
-			render.JSON(w, r, response.Error("failed to update order by uuid"))
-
 			return
 		}
 

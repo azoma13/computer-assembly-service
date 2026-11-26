@@ -91,6 +91,7 @@ func LoggerMiddleware(log *zerolog.Logger, next http.Handler) http.Handler {
 			Str("user_agent", r.UserAgent()).
 			Logger()
 
+		// TODO: Отключите захват тела запроса по умолчанию и передавайте идентификатор запроса (request ID) в логи gRPC.
 		rw := newResponseWriter(w, maxLogBody)
 
 		defer func() {

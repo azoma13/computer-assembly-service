@@ -3,15 +3,16 @@ package component
 import (
 	"time"
 
-	"go.mongodb.org/mongo-driver/v2/bson"
+	"github.com/azoma13/computer-assembly-service/shared/money"
 )
 
+const MaxPrice money.Amount = 10_000_000_000
+
 type Component struct {
-	ID            bson.ObjectID
 	UUID          string
 	Name          string
 	Description   string
-	Price         float64
+	Price         money.Amount
 	QuantityStock int64
 	Category      Category
 	Dimensions    Dimensions
@@ -63,8 +64,8 @@ type FilterComponents struct {
 	Search                string
 	Uuids                 []string
 	Names                 []string
-	MinPrice              float64
-	MaxPrice              float64
+	MinPrice              money.Amount
+	MaxPrice              money.Amount
 	MinQuantityStock      int64
 	Categories            []Category
 	ManufacturerCountries []string

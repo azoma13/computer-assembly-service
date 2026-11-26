@@ -1,6 +1,9 @@
 package model
 
-import "github.com/azoma13/computer-assembly-service/shared/response"
+import (
+	"github.com/azoma13/computer-assembly-service/shared/money"
+	"github.com/azoma13/computer-assembly-service/shared/response"
+)
 
 type OrderStatus string
 
@@ -14,10 +17,10 @@ const (
 
 type (
 	ByIDOrderResponse struct {
-		UUID       string      `json:"uuid"`
-		UserUUID   string      `json:"user_uuid"`
-		TotalPrice float64     `json:"total_price"`
-		Status     OrderStatus `json:"status"`
+		UUID       string       `json:"uuid"`
+		UserUUID   string       `json:"user_uuid"`
+		TotalPrice money.Amount `json:"total_price" swaggertype:"number"`
+		Status     OrderStatus  `json:"status"`
 
 		Payment    *Payment                 `json:"payment,omitempty"`
 		Components []*ByIDComponentResponse `json:"components"`

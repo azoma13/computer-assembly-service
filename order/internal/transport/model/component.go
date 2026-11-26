@@ -1,11 +1,13 @@
 package model
 
+import "github.com/azoma13/computer-assembly-service/shared/money"
+
 type (
 	ByIDComponentResponse struct {
 		UUID          string              `json:"uuid"`
 		Name          string              `json:"name"`
 		Description   string              `json:"description"`
-		Price         float64             `json:"price"`
+		Price         money.Amount        `json:"price" swaggertype:"number"`
 		QuantityStock int64               `json:"quantity_stock"`
 		Category      string              `json:"category"`
 		Dimensions    Dimensions          `json:"dimensions"`
@@ -15,22 +17,22 @@ type (
 	}
 
 	CreateComponentRequest struct {
-		Name          string              `json:"name" validate:"required"`
-		Description   string              `json:"description,omitempty"`
-		Price         float64             `json:"price" validate:"required"`
-		QuantityStock int64               `json:"quantity_stock" validate:"required"`
+		Name          string              `json:"name" validate:"required,min=3,max=254"`
+		Description   string              `json:"description" validate:"required,min=3,max=2048"`
+		Price         money.Amount        `json:"price" validate:"required,gt=0,lte=10000000000" swaggertype:"number" minimum:"0.01" maximum:"100000000"`
+		QuantityStock *int64              `json:"quantity_stock" validate:"required,gte=0,lte=1000"`
 		Category      string              `json:"category" validate:"required"`
-		Dimensions    Dimensions          `json:"dimensions"`
-		Manufacturer  Manufacturer        `json:"manufacturer"`
+		Dimensions    *Dimensions         `json:"dimensions,omitempty" validate:"omitempty"`
+		Manufacturer  *Manufacturer       `json:"manufacturer" validate:"required"`
 		Tags          []string            `json:"tags,omitempty"`
 		Metadata      map[string]Metadata `json:"metadata,omitempty"`
 	}
 
 	UpdateComponentRequest struct {
-		Name          *string              `json:"name,omitempty"`
-		Description   *string              `json:"description,omitempty"`
-		Price         *float64             `json:"price,omitempty"`
-		QuantityStock *int64               `json:"quantity_stock,omitempty"`
+		Name          *string              `json:"name,omitempty" validate:"omitempty,min=3,max=254"`
+		Description   *string              `json:"description,omitempty" validate:"omitempty,min=3,max=2048"`
+		Price         *money.Amount        `json:"price,omitempty" validate:"omitempty,gt=0,lte=10000000000" swaggertype:"number" minimum:"0.01" maximum:"100000000"`
+		QuantityStock *int64               `json:"quantity_stock,omitempty" validate:"omitempty,gte=0,lte=1000"`
 		Category      *string              `json:"category,omitempty"`
 		Dimensions    *Dimensions          `json:"dimensions,omitempty"`
 		Manufacturer  *Manufacturer        `json:"manufacturer,omitempty"`
@@ -43,16 +45,16 @@ type (
 	}
 
 	Dimensions struct {
-		Length float64 `json:"length,omitempty"`
-		Width  float64 `json:"width,omitempty"`
-		Height float64 `json:"height,omitempty"`
-		Weight float64 `json:"weight,omitempty"`
+		Length float64 `json:"length,omitempty" validate:"gt=0,lt=300"`
+		Width  float64 `json:"width,omitempty" validate:"gt=0,lt=300"`
+		Height float64 `json:"height,omitempty" validate:"gt=0,lt=300"`
+		Weight float64 `json:"weight,omitempty" validate:"gt=0,lt=40"`
 	}
 
 	Manufacturer struct {
-		Name    string `json:"name,omitempty"`
-		Country string `json:"country,omitempty"`
-		Website string `json:"website,omitempty"`
+		Name    string `json:"name" validate:"required,min=3,max=254"`
+		Country string `json:"country,omitempty" validate:"max=100"`
+		Website string `json:"website,omitempty" validate:"max=254"`
 	}
 
 	Metadata struct {

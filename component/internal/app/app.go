@@ -55,7 +55,7 @@ func Run(configPath string) {
 	}
 
 	logger.Info().Msg("Initializing usecases...")
-	uc := usecase.NewUseCase(repo, logger)
+	uc := usecase.NewUseCase(repo.Component, logger)
 
 	logger.Info().Msg("Start grpc server...")
 	validator, err := protovalidate.New()
@@ -63,6 +63,7 @@ func Run(configPath string) {
 		logger.Fatal().Str("error", err.Error()).Msg("failed to create protovalidate validator")
 	}
 
+	// TODO: Ограничить прямую запись в каталог через gRPC при добавлении сессий  и ролей.
 	srv := grpc.NewServer(
 		grpc.ChainUnaryInterceptor(
 			zeroLogger.UnaryLoggerInterceptor(logger),

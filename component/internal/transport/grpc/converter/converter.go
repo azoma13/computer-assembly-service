@@ -1,7 +1,10 @@
 package converter
 
 import (
+	"fmt"
 	"time"
+
+	"github.com/azoma13/computer-assembly-service/shared/money"
 
 	"google.golang.org/protobuf/types/known/timestamppb"
 
@@ -19,7 +22,7 @@ func ComponentToProto(component componentDomain.Component) *componentV1.Componen
 		Uuid:          component.UUID,
 		Name:          component.Name,
 		Description:   component.Description,
-		Price:         component.Price,
+		Price:         component.Price.MajorFloat(),
 		QuantityStock: component.QuantityStock,
 		Category:      categoryToProto(component.Category),
 		Dimensions:    dimensionsToProto(component.Dimensions),
@@ -100,11 +103,25 @@ func manufacturerToProto(m componentDomain.Manufacturer) *componentV1.Manufactur
 	}
 }
 
-func ComponentsFilterToModel(filter *componentV1.FilterComponents) componentDomain.FilterComponents {
+func ComponentsFilterToModel(filter *componentV1.FilterComponents) (componentDomain.FilterComponents, error) {
 	if filter == nil {
-		return componentDomain.FilterComponents{}
+		return componentDomain.FilterComponents{}, nil
 	}
 
+	minPrice, err := money.FromMajorFloat(filter.MinPrice)
+	if err != nil {
+		return componentDomain.FilterComponents{}, fmt.Errorf("invalid minimum price: %w", err)
+	}
+	maxPrice, err := money.FromMajorFloat(filter.MaxPrice)
+	if err != nil {
+		return componentDomain.FilterComponents{}, fmt.Errorf("invalid maximum price: %w", err)
+	}
+	if minPrice > componentDomain.MaxPrice || maxPrice > componentDomain.MaxPrice {
+		return componentDomain.FilterComponents{}, fmt.Errorf("price filter exceeds the catalog limit")
+	}
+	if minPrice > maxPrice && maxPrice != 0 {
+		return componentDomain.FilterComponents{}, fmt.Errorf("minimum price exceeds maximum price")
+	}
 	componentsUUIDs := make([]string, 0, len(filter.Uuids))
 	if len(filter.Uuids) > 0 {
 		componentsUUIDs = filter.Uuids
@@ -138,13 +155,13 @@ func ComponentsFilterToModel(filter *componentV1.FilterComponents) componentDoma
 		Search:                filter.Search,
 		Uuids:                 componentsUUIDs,
 		Names:                 componentsNames,
-		MinPrice:              filter.MinPrice,
-		MaxPrice:              filter.MaxPrice,
+		MinPrice:              minPrice,
+		MaxPrice:              maxPrice,
 		MinQuantityStock:      filter.QuantityStock,
 		Categories:            componentsCategories,
 		ManufacturerCountries: componentsManufacturerCountries,
 		Tags:                  componentsTags,
-	}
+	}, nil
 }
 
 func ComponentsToProto(components []componentDomain.Component) []*componentV1.Component {
@@ -155,11 +172,19 @@ func ComponentsToProto(components []componentDomain.Component) []*componentV1.Co
 	return result
 }
 
-func ProtoToComponent(pb *componentV1.Component) componentDomain.Component {
+func ProtoToComponent(pb *componentV1.Component) (componentDomain.Component, error) {
 	if pb == nil {
-		return componentDomain.Component{}
+		return componentDomain.Component{}, fmt.Errorf("component is required")
 	}
 
+	price, err := money.FromMajorFloat(pb.GetPrice())
+	if err != nil {
+		return componentDomain.Component{}, fmt.Errorf("price must have at most two decimal places")
+	}
+	dimensions := ProtoToDimensions(pb.GetDimensions())
+	if pb.GetDimensions() != nil && !dimensions.Valid() {
+		return componentDomain.Component{}, fmt.Errorf("invalid dimensions")
+	}
 	var updatedAt *time.Time
 	if pb.UpdatedAt != nil {
 		t := pb.UpdatedAt.AsTime()
@@ -170,16 +195,16 @@ func ProtoToComponent(pb *componentV1.Component) componentDomain.Component {
 		UUID:          pb.Uuid,
 		Name:          pb.Name,
 		Description:   pb.Description,
-		Price:         pb.Price,
+		Price:         price,
 		QuantityStock: pb.QuantityStock,
 		Category:      ProtoToCategory(pb.Category),
-		Dimensions:    ProtoToDimensions(pb.Dimensions),
+		Dimensions:    dimensions,
 		Manufacturer:  ProtoToManufacturer(pb.Manufacturer),
 		Tags:          pb.Tags,
 		Metadata:      ProtoToMetadata(pb.Metadata),
 		CreatedAt:     pb.CreatedAt.AsTime(),
 		UpdatedAt:     updatedAt,
-	}
+	}, nil
 }
 
 // ProtoToCategory преобразует gRPC-перечисление Category в доменную константу.
@@ -258,15 +283,6 @@ func ProtoToMetadata(meta map[string]*componentV1.Value) map[string]componentDom
 			m.BoolValue = &b
 		}
 		result[k] = m
-	}
-	return result
-}
-
-// ProtoToComponentsList преобразует срез gRPC-компонентов в доменный срез.
-func ProtoToComponentsList(pbComponents []*componentV1.Component) []componentDomain.Component {
-	result := make([]componentDomain.Component, 0, len(pbComponents))
-	for _, pb := range pbComponents {
-		result = append(result, ProtoToComponent(pb))
 	}
 	return result
 }

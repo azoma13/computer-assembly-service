@@ -4,31 +4,38 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/azoma13/computer-assembly-service/shared/money"
+
 	"github.com/google/uuid"
 	"github.com/rs/zerolog"
 
-	component "github.com/azoma13/computer-assembly-service/order/internal/client/grpc/component/v1"
-	payment "github.com/azoma13/computer-assembly-service/order/internal/client/grpc/payment/v1"
 	componentDomain "github.com/azoma13/computer-assembly-service/order/internal/domain/component"
 	orderDomain "github.com/azoma13/computer-assembly-service/order/internal/domain/order"
-	postgres "github.com/azoma13/computer-assembly-service/order/internal/infrastructure/sqlx"
 )
+
+type CatalogReader interface {
+	List(context.Context, componentDomain.FilterComponent) ([]*componentDomain.Component, error)
+}
+
+type PaymentClient interface {
+	PayOrder(context.Context, string, string, orderDomain.PaymentMethod) (orderDomain.Payment, error)
+}
 
 type OrderUseCase struct {
 	logger          *zerolog.Logger
-	paymentClient   *payment.PaymentClient
-	componentClient *component.ComponentClient
+	paymentClient   PaymentClient
+	componentClient CatalogReader
 	orderRepo       orderDomain.OrderRepository
 	paymentRepo     orderDomain.PaymentRepository
 }
 
-func NewOrderUseCase(logger *zerolog.Logger, repos postgres.Repository, paymentClient *payment.PaymentClient, componentClient *component.ComponentClient) *OrderUseCase {
+func NewOrderUseCase(logger *zerolog.Logger, orders orderDomain.OrderRepository, payments orderDomain.PaymentRepository, paymentClient PaymentClient, componentClient CatalogReader) *OrderUseCase {
 	return &OrderUseCase{
 		logger:          logger,
 		paymentClient:   paymentClient,
 		componentClient: componentClient,
-		orderRepo:       repos.Order,
-		paymentRepo:     repos.Payment,
+		orderRepo:       orders,
+		paymentRepo:     payments,
 	}
 }
 
@@ -57,7 +64,7 @@ func componentIDs(values []string) ([]string, error) {
 	return result, nil
 }
 
-func (uc *OrderUseCase) calculateTotal(ctx context.Context, ids []string) (float64, error) {
+func (uc *OrderUseCase) calculateTotal(ctx context.Context, ids []string) (money.Amount, error) {
 	if len(ids) == 0 {
 		return 0, fmt.Errorf("%w: an order must contain at least one component", orderDomain.ErrInvalidOrder)
 	}
@@ -65,11 +72,17 @@ func (uc *OrderUseCase) calculateTotal(ctx context.Context, ids []string) (float
 	if err != nil {
 		return 0, err
 	}
-	var total float64
+	var total money.Amount
 	for _, id := range ids {
 		component, found := components[id]
 		if !found {
 			return 0, fmt.Errorf("%w: component %s not found", orderDomain.ErrInvalidOrder, id)
+		}
+		if component.Price <= 0 {
+			return 0, fmt.Errorf("invalid price for component %s", id)
+		}
+		if component.Price > orderDomain.MaxTotalPrice-total {
+			return 0, fmt.Errorf("%w: order total exceeds the allowed range", orderDomain.ErrInvalidOrder)
 		}
 		total += component.Price
 	}

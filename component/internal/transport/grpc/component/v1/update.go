@@ -28,13 +28,17 @@ func (s *serverAPI) Update(ctx context.Context, req *componentV1.UpdateRequest) 
 		return nil, status.Error(codes.InvalidArgument, "dimensions is required by update_mask")
 	}
 
-	err := s.componentUC.Update.Execute(
+	component, err := converter.ProtoToComponent(req.GetComponent())
+	if err != nil {
+		return nil, status.Error(codes.InvalidArgument, err.Error())
+	}
+	err = s.componentUC.Update.Execute(
 		ctx,
 		req.GetUuid(),
-		converter.ProtoToComponent(req.GetComponent()),
+		component,
 		fields,
 	)
-	if errors.Is(err, componentDomain.ErrInvalidUpdateField) {
+	if errors.Is(err, componentDomain.ErrInvalidUpdateField) || errors.Is(err, componentDomain.ErrInvalidComponent) {
 		return nil, status.Error(codes.InvalidArgument, err.Error())
 	}
 	if err != nil {

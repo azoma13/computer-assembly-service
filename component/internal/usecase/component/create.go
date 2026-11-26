@@ -25,6 +25,10 @@ func NewCreateUseCase(
 }
 
 func (uc *CreateUseCase) Execute(ctx context.Context, component componentDomain.Component) (string, error) {
+	if err := component.ValidateForWrite(); err != nil {
+		return "", err
+	}
+
 	fn := "component.internal.usecase.component.create"
 	logs := uc.logger.Error().Str("fn", fn)
 

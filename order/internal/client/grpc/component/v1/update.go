@@ -3,7 +3,6 @@ package v1
 import (
 	"context"
 	"fmt"
-	"slices"
 
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
@@ -18,11 +17,6 @@ func (c *ComponentClient) Update(ctx context.Context, uuid string, updateCompone
 	fn := "internal.client.grpc.component.v1.update"
 
 	payload := converter.DomainToGrpcComponent(updateComponent)
-
-	if slices.Contains(fields, "dimensions") && payload.Dimensions == nil {
-		// Явно переданные нулевые размеры должны пройти проверку protobuf.
-		payload.Dimensions = &componentV1.Dimensions{}
-	}
 
 	req := &componentV1.UpdateRequest{
 		Uuid:       uuid,

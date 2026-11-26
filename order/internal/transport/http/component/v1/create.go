@@ -1,11 +1,10 @@
 package v1
 
 import (
-	"errors"
 	"net/http"
+	"strings"
 
 	"github.com/go-chi/render"
-	"github.com/go-playground/validator/v10"
 
 	"github.com/azoma13/computer-assembly-service/order/internal/transport/converter"
 	"github.com/azoma13/computer-assembly-service/order/internal/transport/model"
@@ -27,28 +26,33 @@ func (h *ComponentHandler) Create() http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		var req model.CreateComponentRequest
 		if err := render.Decode(r, &req); err != nil {
-			w.WriteHeader(http.StatusBadRequest)
+			render.Status(r, http.StatusBadRequest)
 			render.JSON(w, r, response.BadRequest("bad request"))
 			return
 		}
 
-		if err := response.ValidateRequest(req); err != nil {
-			var validateErr validator.ValidationErrors
-			if errors.As(err, &validateErr) {
-				w.WriteHeader(http.StatusBadRequest)
-				render.JSON(w, r, response.ValidationError(validateErr))
-				return
-			}
+		if req.Manufacturer != nil {
+			req.Manufacturer.Name = strings.TrimSpace(req.Manufacturer.Name)
 		}
-
-		uuid, err := h.component.ExecuteCreate(r.Context(), converter.CreateComponentRequestToDomain(&req))
+		if body, invalid := response.Validate(req); invalid {
+			render.Status(r, http.StatusBadRequest)
+			render.JSON(w, r, body)
+			return
+		}
+		category, err := converter.ParseComponentCategory(req.Category)
 		if err != nil {
-			w.WriteHeader(http.StatusInternalServerError)
-			render.JSON(w, r, response.Error("failed to create new component"))
+			render.Status(r, http.StatusBadRequest)
+			render.JSON(w, r, response.BadRequest("invalid category"))
 			return
 		}
 
-		w.WriteHeader(http.StatusCreated)
+		uuid, err := h.component.ExecuteCreate(r.Context(), converter.CreateComponentRequestToDomain(&req, category))
+		if err != nil {
+			h.writeError(w, r, err)
+			return
+		}
+
+		render.Status(r, http.StatusCreated)
 		render.JSON(w, r, model.CreateComponentResponse{UUID: uuid})
 	}
 }

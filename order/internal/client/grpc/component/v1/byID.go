@@ -15,6 +15,10 @@ func (c *ComponentClient) ByID(ctx context.Context, uuid string) (*componentDoma
 	if err != nil {
 		return &componentDomain.Component{}, fmt.Errorf("%s: %w", fn, err)
 	}
-	
-	return convertor.ComponentGrpcToDomain(resp.Component), nil
+
+	component, err := convertor.ComponentGrpcToDomain(resp.GetComponent())
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", fn, err)
+	}
+	return component, nil
 }

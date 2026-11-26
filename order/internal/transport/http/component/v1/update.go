@@ -2,14 +2,14 @@ package v1
 
 import (
 	"encoding/json"
-	"errors"
 	"net/http"
+	"strings"
 
-	clientConverter "github.com/azoma13/computer-assembly-service/order/internal/client/converter"
+	"github.com/google/uuid"
+
 	componentDomain "github.com/azoma13/computer-assembly-service/order/internal/domain/component"
 	"github.com/azoma13/computer-assembly-service/order/internal/transport/converter"
 	"github.com/azoma13/computer-assembly-service/order/internal/transport/model"
-	_ "github.com/azoma13/computer-assembly-service/order/internal/transport/model"
 	response "github.com/azoma13/computer-assembly-service/shared/response"
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/render"
@@ -29,10 +29,10 @@ import (
 // @Router /api/v1/components/{id} [patch]
 func (h *ComponentHandler) Update() http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		uuid := chi.URLParam(r, "id")
-		if uuid == "" {
+		id, err := uuid.Parse(chi.URLParam(r, "id"))
+		if err != nil {
 			h.logger.Error().Str("error", "id value not passed").Msg("invalid component id")
-			w.WriteHeader(http.StatusBadRequest)
+			render.Status(r, http.StatusBadRequest)
 			render.JSON(w, r, response.Error("invalid component id"))
 
 			return
@@ -40,11 +40,21 @@ func (h *ComponentHandler) Update() http.HandlerFunc {
 
 		var req model.UpdateComponentRequest
 		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-			w.WriteHeader(http.StatusBadRequest)
+			render.Status(r, http.StatusBadRequest)
 			render.JSON(w, r, response.BadRequest("bad request"))
 			return
 		}
 
+		// An omitted or null dimensions field leaves it unchanged. A provided
+		// object must contain all four positive measurements.
+		if req.Manufacturer != nil {
+			req.Manufacturer.Name = strings.TrimSpace(req.Manufacturer.Name)
+		}
+		if body, invalid := response.Validate(req); invalid {
+			render.Status(r, http.StatusBadRequest)
+			render.JSON(w, r, body)
+			return
+		}
 		patch := componentDomain.ComponentPatch{
 			Name:          req.Name,
 			Description:   req.Description,
@@ -54,9 +64,9 @@ func (h *ComponentHandler) Update() http.HandlerFunc {
 		}
 
 		if req.Category != nil {
-			category, err := clientConverter.ParseComponentCategory(*req.Category)
+			category, err := converter.ParseComponentCategory(*req.Category)
 			if err != nil {
-				w.WriteHeader(http.StatusBadRequest)
+				render.Status(r, http.StatusBadRequest)
 				render.JSON(w, r, response.BadRequest("invalid category"))
 				return
 			}
@@ -78,22 +88,13 @@ func (h *ComponentHandler) Update() http.HandlerFunc {
 		}
 
 		if patch == (componentDomain.ComponentPatch{}) {
-			w.WriteHeader(http.StatusBadRequest)
+			render.Status(r, http.StatusBadRequest)
 			render.JSON(w, r, response.BadRequest("no fields to update"))
 			return
 		}
 
-		err := h.component.ExecuteUpdate(r.Context(), uuid, patch)
-		if err != nil {
-			if errors.Is(err, componentDomain.ErrComponentNotFound) {
-				w.WriteHeader(http.StatusNotFound)
-				render.JSON(w, r, response.Error("component not found"))
-
-				return
-			}
-			w.WriteHeader(http.StatusInternalServerError)
-			render.JSON(w, r, response.Error("failed to update component by uuid"))
-
+		if err := h.component.ExecuteUpdate(r.Context(), id.String(), patch); err != nil {
+			h.writeError(w, r, err)
 			return
 		}
 

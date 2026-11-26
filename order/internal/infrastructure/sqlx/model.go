@@ -2,7 +2,10 @@ package postgres
 
 import (
 	"database/sql"
+	"fmt"
 	"time"
+
+	"github.com/azoma13/computer-assembly-service/shared/money"
 
 	orderDomain "github.com/azoma13/computer-assembly-service/order/internal/domain/order"
 	"github.com/lib/pq"
@@ -12,7 +15,7 @@ type Order struct {
 	UUID                 string         `db:"uuid"`
 	UserUUID             sql.NullString `db:"user_uuid"`
 	ComponentUUIDs       pq.StringArray `db:"component_uuids"`
-	TotalPrice           float64        `db:"total_price"`
+	TotalPrice           string         `db:"total_price"`
 	Status               string         `db:"status"`
 	Revision             int64          `db:"revision"`
 	PendingPaymentMethod sql.NullString `db:"pending_payment_method"`
@@ -36,7 +39,7 @@ func OrderDomainToDB(order orderDomain.Order) Order {
 			Valid:  order.UserUUID != "",
 		},
 		ComponentUUIDs: append(pq.StringArray{}, order.ComponentUUIDs...),
-		TotalPrice:     order.TotalPrice,
+		TotalPrice:     order.TotalPrice.String(),
 		Status:         string(order.Status),
 		UpdatedAt:      order.UpdatedAt,
 		CreatedAt:      order.CreatedAt,
@@ -56,18 +59,22 @@ func PaymentDomainToDB(payment orderDomain.Payment, orderUUID string) Payment {
 	}
 }
 
-func OrderDBToDomain(orderDB *Order) *orderDomain.Order {
+func OrderDBToDomain(orderDB *Order) (*orderDomain.Order, error) {
+	total, err := money.Parse(orderDB.TotalPrice)
+	if err != nil {
+		return nil, err
+	}
 	return &orderDomain.Order{
 		UUID:           orderDB.UUID,
 		UserUUID:       orderDB.UserUUID.String,
 		ComponentUUIDs: orderDB.ComponentUUIDs,
-		TotalPrice:     orderDB.TotalPrice,
+		TotalPrice:     total,
 		Status:         orderDomain.OrderStatus(orderDB.Status),
 		Revision:       orderDB.Revision,
 		PaymentPending: orderDB.PendingPaymentMethod.Valid,
 		UpdatedAt:      orderDB.UpdatedAt,
 		CreatedAt:      orderDB.CreatedAt,
-	}
+	}, nil
 }
 
 func PaymentDBToDomain(paymentDB Payment) orderDomain.Payment {
@@ -79,11 +86,28 @@ func PaymentDBToDomain(paymentDB Payment) orderDomain.Payment {
 	}
 }
 
-func OrderWithPaymentToDomain(orderDB Order, paymentDB *Payment) *orderDomain.Order {
-	order := OrderDBToDomain(&orderDB)
-	if paymentDB != nil {
-		p := PaymentDBToDomain(*paymentDB)
-		order.Payment = &p
+type orderWithPaymentRow struct {
+	Order
+	TransactionUUID sql.NullString `db:"payment_transaction_uuid"`
+	PaymentMethod   sql.NullString `db:"payment_method"`
+	PaymentAt       sql.NullTime   `db:"payment_at"`
+}
+
+func (row *orderWithPaymentRow) toDomain() (*orderDomain.Order, error) {
+	order, err := OrderDBToDomain(&row.Order)
+	if err != nil {
+		return nil, err
 	}
-	return order
+	if row.TransactionUUID.Valid {
+		if !row.PaymentMethod.Valid || !row.PaymentAt.Valid {
+			return nil, fmt.Errorf("incomplete payment for order %s", row.Order.UUID)
+		}
+		payment := PaymentDBToDomain(Payment{
+			TransactionUUID: row.TransactionUUID.String,
+			PaymentMethod:   row.PaymentMethod.String,
+			PaymentAt:       row.PaymentAt.Time,
+		})
+		order.Payment = &payment
+	}
+	return order, nil
 }

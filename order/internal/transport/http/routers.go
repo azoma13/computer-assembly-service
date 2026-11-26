@@ -35,6 +35,7 @@ func NewRouter(logger *zerolog.Logger, r *chi.Mux, handler *Handler, addr string
 		httpSwagger.URL("/swagger/doc.json"),
 	))
 
+	// TODO: После добавления аутентификации и авторизации, ограничить доступ к эндпоинтам создания, обновления и удаления компонентов и заказов только для авторизованных пользователей.
 	r.Get("/api/v1/components/{id}", handler.component.ByID())
 	r.Post("/api/v1/components/create", handler.component.Create())
 	r.Delete("/api/v1/components/{id}", handler.component.Delete())

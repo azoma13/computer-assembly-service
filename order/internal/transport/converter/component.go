@@ -2,10 +2,10 @@ package converter
 
 import (
 	"fmt"
+	"strings"
 
 	componentDomain "github.com/azoma13/computer-assembly-service/order/internal/domain/component"
 	"github.com/azoma13/computer-assembly-service/order/internal/transport/model"
-	componentV1 "github.com/azoma13/computer-assembly-service/shared/pkg/proto/component"
 )
 
 func DomainComponentToResponseByID(comp *componentDomain.Component) model.ByIDComponentResponse {
@@ -52,7 +52,7 @@ func DomainComponentToResponseByID(comp *componentDomain.Component) model.ByIDCo
 	}
 }
 
-func CreateComponentRequestToDomain(comp *model.CreateComponentRequest) componentDomain.Component {
+func CreateComponentRequestToDomain(comp *model.CreateComponentRequest, category componentDomain.Category) componentDomain.Component {
 	metadata := make(map[string]componentDomain.Metadata, len(comp.Metadata))
 	for key, val := range comp.Metadata {
 		switch {
@@ -73,18 +73,17 @@ func CreateComponentRequestToDomain(comp *model.CreateComponentRequest) componen
 		}
 	}
 
+	var dimensions componentDomain.Dimensions
+	if comp.Dimensions != nil {
+		dimensions = *DimensionsToModel(*comp.Dimensions)
+	}
 	return componentDomain.Component{
 		Name:          comp.Name,
 		Description:   comp.Description,
 		Price:         comp.Price,
-		QuantityStock: comp.QuantityStock,
-		Category:      componentDomain.Category(comp.Category),
-		Dimensions: componentDomain.Dimensions{
-			Length: comp.Dimensions.Length,
-			Width:  comp.Dimensions.Width,
-			Height: comp.Dimensions.Height,
-			Weight: comp.Dimensions.Weight,
-		},
+		QuantityStock: *comp.QuantityStock,
+		Category:      category,
+		Dimensions:    dimensions,
 		Manufacturer: componentDomain.Manufacturer{
 			Name:    comp.Manufacturer.Name,
 			Country: comp.Manufacturer.Country,
@@ -112,29 +111,33 @@ func ManufacturerToModel(man model.Manufacturer) *componentDomain.Manufacturer {
 	}
 }
 
-func CategoryToProto(category string) (componentV1.Category, error) {
-	if val, ok := componentV1.Category_value[category]; ok {
-		return componentV1.Category(val), nil
+func ParseComponentCategory(value string) (componentDomain.Category, error) {
+	value = strings.TrimSpace(value)
+	if category, ok := categoriesByAPIName[value]; ok {
+		return category, nil
 	}
-	return componentV1.Category_CATEGORY_UNSPECIFIED, fmt.Errorf("unknown category: %s", category)
+	return "", fmt.Errorf("unknown category %q", value)
 }
 
-func MetadataToProto(metaMap map[string]model.Metadata) (map[string]*componentV1.Value, error) {
-	result := make(map[string]*componentV1.Value, len(metaMap))
-	for k, v := range metaMap {
-		val := &componentV1.Value{}
-		if v.StringValue != nil {
-			val.Kind = &componentV1.Value_StringValue{StringValue: *v.StringValue}
-		} else if v.Int64Value != nil {
-			val.Kind = &componentV1.Value_Int64Value{Int64Value: *v.Int64Value}
-		} else if v.DoubleValue != nil {
-			val.Kind = &componentV1.Value_DoubleValue{DoubleValue: *v.DoubleValue}
-		} else if v.BoolValue != nil {
-			val.Kind = &componentV1.Value_BoolValue{BoolValue: *v.BoolValue}
-		} else {
-			continue
-		}
-		result[k] = val
-	}
-	return result, nil
+var categoriesByAPIName = map[string]componentDomain.Category{
+	string(componentDomain.CategoryUnspecified): componentDomain.CategoryUnspecified,
+	string(componentDomain.CategoryMotherboard): componentDomain.CategoryMotherboard,
+	string(componentDomain.CategoryCpu):         componentDomain.CategoryCpu,
+	string(componentDomain.CategoryCpuCooler):   componentDomain.CategoryCpuCooler,
+	string(componentDomain.CategoryPsu):         componentDomain.CategoryPsu,
+	string(componentDomain.CategorySsd):         componentDomain.CategorySsd,
+	string(componentDomain.CategoryHhd):         componentDomain.CategoryHhd,
+	string(componentDomain.CategoryRam):         componentDomain.CategoryRam,
+	string(componentDomain.CategoryVideoCard):   componentDomain.CategoryVideoCard,
+	string(componentDomain.CategoryCase):        componentDomain.CategoryCase,
+	"CATEGORY_UNSPECIFIED":                      componentDomain.CategoryUnspecified,
+	"CATEGORY_MOTHERBOARD":                      componentDomain.CategoryMotherboard,
+	"CATEGORY_CPU":                              componentDomain.CategoryCpu,
+	"CATEGORY_CPU_COOLER":                       componentDomain.CategoryCpuCooler,
+	"CATEGORY_POWER_SUPPLY":                     componentDomain.CategoryPsu,
+	"CATEGORY_SSD":                              componentDomain.CategorySsd,
+	"CATEGORY_HDD":                              componentDomain.CategoryHhd,
+	"CATEGORY_RAM":                              componentDomain.CategoryRam,
+	"CATEGORY_GPU":                              componentDomain.CategoryVideoCard,
+	"CATEGORY_CASE":                             componentDomain.CategoryCase,
 }

@@ -6,6 +6,7 @@ import (
 	"github.com/rs/zerolog"
 )
 
+// TODO: Централизовать обработку ошибок и логгирование в middleware, чтобы избежать дублирования кода в каждом обработчике. Swagger документация должна быть обновлена, чтобы отражать возможные ошибки и их коды состояния HTTP.
 type OrderHandler struct {
 	logger *zerolog.Logger
 	order  *order.OrderUseCase

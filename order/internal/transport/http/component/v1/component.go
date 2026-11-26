@@ -27,6 +27,7 @@ func NewComponentHandler(logger *zerolog.Logger, useCase *usecase.UseCase) *Comp
 	}
 }
 
+// TODO: Use this mapping for all catalog routes, translate missing Mongo records, and align Swagger statuses.
 func (h *ComponentHandler) writeError(w http.ResponseWriter, r *http.Request, err error) {
 	code := http.StatusInternalServerError
 	body := response.Error("internal server error")

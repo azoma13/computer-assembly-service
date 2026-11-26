@@ -106,6 +106,7 @@ func registerDriver(log *zerolog.Logger, pg *PostgresOption) string {
 	registerOnce.Do(func() {
 		var wrapOpts []instrumentedsql.Opt
 		if pg.sqlLogging {
+			// TODO: Исключите SQL-аргументы из логов и трассировок по умолчанию.
 			wrapOpts = append(wrapOpts, instrumentedsql.WithLogger(instrumentedsql.LoggerFunc(
 				func(ctx context.Context, msg string, keyvals ...interface{}) {
 					evt := log.Debug()

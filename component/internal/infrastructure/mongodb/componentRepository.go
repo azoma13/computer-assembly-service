@@ -86,6 +86,7 @@ func (r *ComponentRepository) List(ctx context.Context, filter componentDomain.F
 
 	mongoFilter := bson.M{}
 
+	// TODO: Экранирование текст для поиска, ограничивание размер страницы и проверка параметра пропуска (skip) перед выполнением запроса к MongoDB.
 	if filter.Search != "" {
 		searchRegex := bson.M{"$regex": filter.Search, "$options": "i"}
 		mongoFilter["$or"] = []bson.M{
@@ -119,7 +120,7 @@ func (r *ComponentRepository) List(ctx context.Context, filter componentDomain.F
 		if filter.MaxPrice > 0 {
 			priceFilter["$lte"] = filter.MaxPrice
 		}
-		mongoFilter["price"] = priceFilter
+		mongoFilter["price_minor"] = priceFilter
 	}
 
 	if filter.MinQuantityStock > 0 {
@@ -165,7 +166,7 @@ func (r *ComponentRepository) Update(
 	mutableFields := bson.M{
 		"name":           doc.Name,
 		"description":    doc.Description,
-		"price":          doc.Price,
+		"price_minor":    doc.Price,
 		"quantity_stock": doc.QuantityStock,
 		"category":       doc.Category,
 		"dimensions":     doc.Dimensions,

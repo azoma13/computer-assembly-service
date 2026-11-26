@@ -96,11 +96,12 @@ func Run(configPath string) {
 	paymentClient := payment.NewPaymentClient(paymentV1.NewPaymentsClient(connPayment))
 
 	logger.Info().Msg("Initializing usecases...")
-	useCase := usecase.NewUseCase(logger, repos, paymentClient, componentClient)
+	useCase := usecase.NewUseCase(logger, repos.Order, repos.Payment, paymentClient, componentClient)
 
 	logger.Info().Msg("Initializing handlers and routes...")
 	handler := v1.NewHandler(logger, useCase)
 
+	// TODO: Установить ограничение на количество одновременных подключений к HTTP-серверу и добавить тайм-ауты для запросов, чтобы предотвратить перегрузку сервера.
 	router := chi.NewRouter()
 	v1.NewRouter(logger, router, handler, fmt.Sprintf("%s:%s", cfg.HTTP.Host, cfg.HTTP.Port))
 

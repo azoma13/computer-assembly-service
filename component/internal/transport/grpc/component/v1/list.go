@@ -11,7 +11,11 @@ import (
 )
 
 func (s *serverAPI) List(ctx context.Context, req *componentV1.ListRequest) (*componentV1.ListResponse, error) {
-	components, err := s.componentUC.List.Execute(ctx, converter.ComponentsFilterToModel(req.Filter))
+	filter, err := converter.ComponentsFilterToModel(req.GetFilter())
+	if err != nil {
+		return nil, status.Error(codes.InvalidArgument, err.Error())
+	}
+	components, err := s.componentUC.List.Execute(ctx, filter)
 	if err != nil {
 		return nil, status.Errorf(codes.Internal, "internal error component server")
 	}

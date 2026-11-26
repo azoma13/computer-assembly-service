@@ -3,6 +3,8 @@ package converter
 import (
 	"fmt"
 
+	"github.com/azoma13/computer-assembly-service/shared/money"
+
 	"google.golang.org/protobuf/types/known/timestamppb"
 
 	componentDomain "github.com/azoma13/computer-assembly-service/order/internal/domain/component"
@@ -24,12 +26,19 @@ var categoryMappingGrpc = map[componentV1.Category]componentDomain.Category{
 	componentV1.Category_CATEGORY_CASE:         componentDomain.CategoryCase,
 }
 
-func ComponentGrpcToDomain(component *componentV1.Component) *componentDomain.Component {
+func ComponentGrpcToDomain(component *componentV1.Component) (*componentDomain.Component, error) {
+	if component == nil {
+		return nil, fmt.Errorf("component missing from catalog response")
+	}
+	price, err := money.FromMajorFloat(component.Price)
+	if err != nil || price <= 0 || price > componentDomain.MaxPrice {
+		return nil, fmt.Errorf("invalid catalog price in component %s", component.Uuid)
+	}
 	res := &componentDomain.Component{
 		UUID:          component.Uuid,
 		Name:          component.Name,
 		Description:   component.Description,
-		Price:         component.Price,
+		Price:         price,
 		QuantityStock: component.QuantityStock,
 		Category:      mapGrpcCategoryToDomain(component.Category),
 		Tags:          append([]string{}, component.Tags...),
@@ -61,7 +70,7 @@ func ComponentGrpcToDomain(component *componentV1.Component) *componentDomain.Co
 	if component.CreatedAt != nil {
 		res.CreatedAt = component.CreatedAt.AsTime()
 	}
-	return res
+	return res, nil
 }
 
 func mapGrpcCategoryToDomain(cat componentV1.Category) componentDomain.Category {
@@ -109,7 +118,7 @@ func DomainToGrpcComponent(domainComp *componentDomain.Component) *componentV1.C
 		Uuid:          domainComp.UUID,
 		Name:          domainComp.Name,
 		Description:   domainComp.Description,
-		Price:         domainComp.Price,
+		Price:         domainComp.Price.MajorFloat(),
 		QuantityStock: domainComp.QuantityStock,
 		Category:      mapDomainCategoryToGrpc(domainComp.Category),
 		Tags:          append([]string{}, domainComp.Tags...),
@@ -200,8 +209,8 @@ func DomainToGrpcComponentFilter(filter componentDomain.FilterComponent) *compon
 	return &componentV1.FilterComponents{
 		Uuids:                 filter.UUIDs,
 		Names:                 filter.Names,
-		MinPrice:              filter.MinPrice,
-		MaxPrice:              filter.MaxPrice,
+		MinPrice:              filter.MinPrice.MajorFloat(),
+		MaxPrice:              filter.MaxPrice.MajorFloat(),
 		QuantityStock:         filter.MinQuantityStock,
 		Categories:            categories,
 		ManufacturerCountries: filter.ManufacturerCountries,
@@ -223,14 +232,4 @@ func MapDomainPaymentMethodToGrpc(method orderDomain.PaymentMethod) paymentV1.Pa
 	default:
 		return paymentV1.PaymentMethod_PAYMENT_METHOD_UNDEFINED
 	}
-}
-
-func ParseComponentCategory(value string) (componentDomain.Category, error) {
-	for protoCategory, category := range categoryMappingGrpc {
-		if value == string(category) || value == protoCategory.String() {
-			return category, nil
-		}
-	}
-
-	return "", fmt.Errorf("unknown category %q", value)
 }

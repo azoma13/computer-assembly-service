@@ -25,17 +25,27 @@ func NewOrderRepository(db *sqlx.DB) *OrderRepository {
 func (r *OrderRepository) ByID(ctx context.Context, uuid string) (*orderDomain.Order, error) {
 	fn := "order.internal.infrastructure.sqlx.orderRepository.ByID"
 
-	const query = `SELECT uuid, user_uuid, component_uuids, total_price, status, updated_at, created_at, revision, pending_payment_method FROM orders WHERE uuid = $1`
+	const query = `
+  SELECT o.uuid, o.user_uuid, o.component_uuids, o.total_price, o.status,
+         o.updated_at, o.created_at, o.revision, o.pending_payment_method,
+         p.transaction_uuid AS payment_transaction_uuid, p.payment_method, p.payment_at
+  FROM orders o
+  LEFT JOIN payments p ON p.order_uuid = o.uuid
+  WHERE o.uuid = $1`
 
-	var order Order
-	if err := r.db.QueryRowxContext(ctx, query, uuid).StructScan(&order); err != nil {
+	var row orderWithPaymentRow
+	if err := r.db.GetContext(ctx, &row, query, uuid); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
-			return &orderDomain.Order{}, orderDomain.ErrOrderNotFound
+			return nil, orderDomain.ErrOrderNotFound
 		}
-		return &orderDomain.Order{}, fmt.Errorf("%s: %w", fn, err)
+		return nil, fmt.Errorf("%s: %w", fn, err)
 	}
 
-	return OrderDBToDomain(&order), nil
+	order, err := row.toDomain()
+	if err != nil {
+		return nil, fmt.Errorf("%s: decode order: %w", fn, err)
+	}
+	return order, nil
 }
 
 func (r *OrderRepository) Create(ctx context.Context, order orderDomain.Order) (string, error) {
@@ -115,7 +125,7 @@ func (r *OrderRepository) UpdateComponents(ctx context.Context, order orderDomai
 		  AND o.pending_payment_method IS NULL
 		  AND NOT EXISTS (SELECT 1 FROM payments p WHERE p.order_uuid = o.uuid)`
 
-	result, err := r.db.ExecContext(ctx, query, order.UUID, pq.StringArray(order.ComponentUUIDs), order.TotalPrice, order.Revision)
+	result, err := r.db.ExecContext(ctx, query, order.UUID, pq.StringArray(order.ComponentUUIDs), order.TotalPrice.String(), order.Revision)
 	if err != nil {
 		return fmt.Errorf("%s: failed to update order: %w", fn, err)
 	}

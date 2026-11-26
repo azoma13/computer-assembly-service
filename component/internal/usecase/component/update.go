@@ -24,6 +24,10 @@ func NewUpdateUseCase(
 }
 
 func (uc *UpdateUseCase) Execute(ctx context.Context, uuid string, component componentDomain.Component, fields []string) error {
+	if err := component.ValidateForWrite(); err != nil {
+		return err
+	}
+
 	fn := "component.internal.usecase.component.update"
 
 	if err := uc.componentRepo.Update(ctx, uuid, component, fields); err != nil {

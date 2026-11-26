@@ -3,8 +3,12 @@ package order
 import (
 	"time"
 
+	"github.com/azoma13/computer-assembly-service/shared/money"
+
 	componentDomain "github.com/azoma13/computer-assembly-service/order/internal/domain/component"
 )
+
+const MaxTotalPrice money.Amount = 999_999_999_999
 
 type OrderStatus string
 
@@ -32,7 +36,7 @@ type (
 		UUID           string
 		UserUUID       string
 		ComponentUUIDs []string
-		TotalPrice     float64
+		TotalPrice     money.Amount
 		Status         OrderStatus
 		Revision       int64
 		PaymentPending bool

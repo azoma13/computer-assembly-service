@@ -7,10 +7,10 @@ import (
 
 	"github.com/go-chi/render"
 
-	clientConverter "github.com/azoma13/computer-assembly-service/order/internal/client/converter"
 	componentDomain "github.com/azoma13/computer-assembly-service/order/internal/domain/component"
 	"github.com/azoma13/computer-assembly-service/order/internal/transport/converter"
 	"github.com/azoma13/computer-assembly-service/order/internal/transport/model"
+	"github.com/azoma13/computer-assembly-service/shared/money"
 	response "github.com/azoma13/computer-assembly-service/shared/response"
 )
 
@@ -77,8 +77,8 @@ func (h *ComponentHandler) List() http.HandlerFunc {
 		}
 
 		if minPrice := r.URL.Query().Get("min_price"); minPrice != "" {
-			filter.MinPrice, err = strconv.ParseFloat(minPrice, 64)
-			if err != nil {
+			filter.MinPrice, err = money.Parse(minPrice)
+			if err != nil || filter.MinPrice > componentDomain.MaxPrice {
 				h.logger.Error().Str("error", "min price value not valid").Msg("invalid component min price")
 				w.WriteHeader(http.StatusBadRequest)
 				render.JSON(w, r, response.Error("invalid component min price"))
@@ -88,8 +88,8 @@ func (h *ComponentHandler) List() http.HandlerFunc {
 		}
 
 		if maxPrice := r.URL.Query().Get("max_price"); maxPrice != "" {
-			filter.MaxPrice, err = strconv.ParseFloat(maxPrice, 64)
-			if err != nil {
+			filter.MaxPrice, err = money.Parse(maxPrice)
+			if err != nil || filter.MaxPrice > componentDomain.MaxPrice {
 				h.logger.Error().Str("error", "max price value not valid").Msg("invalid component max price")
 				w.WriteHeader(http.StatusBadRequest)
 				render.JSON(w, r, response.Error("invalid component max price"))
@@ -112,7 +112,7 @@ func (h *ComponentHandler) List() http.HandlerFunc {
 
 		if category := r.URL.Query().Get("categories"); category != "" {
 			for _, raw := range strings.Split(category, ",") {
-				parsed, err := clientConverter.ParseComponentCategory(strings.TrimSpace(raw))
+				parsed, err := converter.ParseComponentCategory(strings.TrimSpace(raw))
 				if err != nil {
 					render.Status(r, http.StatusBadRequest)
 					render.JSON(w, r, response.BadRequest("invalid category"))
@@ -130,6 +130,11 @@ func (h *ComponentHandler) List() http.HandlerFunc {
 			filter.Tags = strings.Split(tags, ",")
 		}
 
+		if filter.MaxPrice != 0 && filter.MinPrice > filter.MaxPrice {
+			render.Status(r, http.StatusBadRequest)
+			render.JSON(w, r, response.BadRequest("minimum price exceeds maximum price"))
+			return
+		}
 		res, err := h.component.ExecuteList(r.Context(), filter)
 		if err != nil {
 			w.WriteHeader(http.StatusInternalServerError)

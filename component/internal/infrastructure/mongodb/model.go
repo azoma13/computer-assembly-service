@@ -3,6 +3,8 @@ package mongodb
 import (
 	"time"
 
+	"github.com/azoma13/computer-assembly-service/shared/money"
+
 	"go.mongodb.org/mongo-driver/v2/bson"
 
 	componentDomain "github.com/azoma13/computer-assembly-service/component/internal/domain/component"
@@ -13,7 +15,7 @@ type Component struct {
 	UUID          string              `bson:"uuid"`
 	Name          string              `bson:"name"`
 	Description   string              `bson:"description"`
-	Price         float64             `bson:"price"`
+	Price         money.Amount        `bson:"price_minor"`
 	QuantityStock int64               `bson:"quantity_stock"`
 	Category      Category            `bson:"category"`
 	Dimensions    Dimensions          `bson:"dimensions"`
@@ -124,7 +126,6 @@ func ComponentMetadataToModel(metadata map[string]Metadata) map[string]component
 
 func ModelToComponent(comp componentDomain.Component) Component {
 	return Component{
-		ID:            comp.ID,
 		UUID:          comp.UUID,
 		Name:          comp.Name,
 		Description:   comp.Description,
