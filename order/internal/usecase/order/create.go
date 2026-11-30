@@ -11,6 +11,10 @@ import (
 func (uc *OrderUseCase) ExecuteCreate(ctx context.Context, order orderDomain.Order) (string, error) {
 	const fn = "internal.usecase.order.create"
 	logs := uc.logger.With().Str("fn", fn).Str("order_uuid", order.UUID).Logger()
+	name, err := orderDomain.NormalizeName(order.Name)
+	if err != nil {
+		return "", err
+	}
 	userID, err := parseUUID(order.UserUUID, "user")
 	if err != nil {
 		logs.Error().Str("error", err.Error()).Msg("failed to get list components by filter")
@@ -30,6 +34,7 @@ func (uc *OrderUseCase) ExecuteCreate(ctx context.Context, order orderDomain.Ord
 		return "", err
 	}
 
+	order.Name = name
 	order.UserUUID = userID
 	order.ComponentUUIDs = ids
 	order.TotalPrice = total

@@ -22,6 +22,7 @@ func DomainOrderToResponseByID(order *orderDomain.Order) model.ByIDOrderResponse
 
 	return model.ByIDOrderResponse{
 		UUID:       order.UUID,
+		Name:       order.Name,
 		UserUUID:   order.UserUUID,
 		TotalPrice: order.TotalPrice,
 		Status:     model.OrderStatus(order.Status),
@@ -33,6 +34,7 @@ func DomainOrderToResponseByID(order *orderDomain.Order) model.ByIDOrderResponse
 
 func CreateOrderRequestToDomain(order *model.CreateOrderRequest) orderDomain.Order {
 	return orderDomain.Order{
+		Name:           order.Name,
 		UserUUID:       order.UserUUID,
 		ComponentUUIDs: order.ComponentUUIDs,
 	}

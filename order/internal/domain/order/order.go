@@ -34,6 +34,7 @@ type PaymentStatus string
 type (
 	Order struct {
 		UUID           string
+		Name           string
 		UserUUID       string
 		ComponentUUIDs []string
 		TotalPrice     money.Amount
@@ -53,7 +54,12 @@ type (
 		PaymentAt       time.Time
 	}
 
-	OrderFilter struct{}
+	OrderFilter struct {
+		UserUUID string
+		Name     string
+		Limit    int
+		Offset   int64
+	}
 
 	UpdateOrder struct {
 		DeleteComponentUUIDs []string

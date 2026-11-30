@@ -13,6 +13,7 @@ import (
 
 type Order struct {
 	UUID                 string         `db:"uuid"`
+	Name                 string         `db:"name"`
 	UserUUID             sql.NullString `db:"user_uuid"`
 	ComponentUUIDs       pq.StringArray `db:"component_uuids"`
 	TotalPrice           string         `db:"total_price"`
@@ -34,6 +35,7 @@ type Payment struct {
 func OrderDomainToDB(order orderDomain.Order) Order {
 	return Order{
 		UUID: order.UUID,
+		Name: order.Name,
 		UserUUID: sql.NullString{
 			String: order.UserUUID,
 			Valid:  order.UserUUID != "",
@@ -66,6 +68,7 @@ func OrderDBToDomain(orderDB *Order) (*orderDomain.Order, error) {
 	}
 	return &orderDomain.Order{
 		UUID:           orderDB.UUID,
+		Name:           orderDB.Name,
 		UserUUID:       orderDB.UserUUID.String,
 		ComponentUUIDs: orderDB.ComponentUUIDs,
 		TotalPrice:     total,

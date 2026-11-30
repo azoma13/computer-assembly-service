@@ -26,7 +26,7 @@ func (r *OrderRepository) ByID(ctx context.Context, uuid string) (*orderDomain.O
 	fn := "order.internal.infrastructure.sqlx.orderRepository.ByID"
 
 	const query = `
-  SELECT o.uuid, o.user_uuid, o.component_uuids, o.total_price, o.status,
+  SELECT o.uuid, o.name, o.user_uuid, o.component_uuids, o.total_price, o.status,
          o.updated_at, o.created_at, o.revision, o.pending_payment_method,
          p.transaction_uuid AS payment_transaction_uuid, p.payment_method, p.payment_at
   FROM orders o
@@ -52,8 +52,8 @@ func (r *OrderRepository) Create(ctx context.Context, order orderDomain.Order) (
 	fn := "order.internal.infrastructure.sqlx.orderRepository.Create"
 
 	const query = `
-		INSERT INTO orders (uuid, user_uuid, component_uuids, total_price, status) 
-		VALUES ($1, $2, $3, $4, $5) 
+		INSERT INTO orders (uuid, name, user_uuid, component_uuids, total_price, status)
+		VALUES ($1, $2, $3, $4, $5, $6)
 		RETURNING uuid`
 
 	if order.Status == "" {
@@ -66,6 +66,7 @@ func (r *OrderRepository) Create(ctx context.Context, order orderDomain.Order) (
 		ctx,
 		query,
 		orderDB.UUID,
+		orderDB.Name,
 		orderDB.UserUUID,
 		orderDB.ComponentUUIDs,
 		orderDB.TotalPrice,
@@ -110,8 +111,29 @@ func (r *OrderRepository) Delete(ctx context.Context, uuid string) error {
 	return orderDomain.ErrOrderConflict
 }
 
-func (r *OrderRepository) List(ctx context.Context, filterOrder orderDomain.OrderFilter) ([]*orderDomain.Order, error) {
-	return nil, nil
+func (r *OrderRepository) List(ctx context.Context, filter orderDomain.OrderFilter) ([]*orderDomain.Order, error) {
+	const fn = "order.internal.infrastructure.sqlx.orderRepository.List"
+	const query = `
+		SELECT uuid, name, user_uuid, total_price, status, created_at
+		FROM orders
+		WHERE user_uuid = $1 AND strpos(lower(name), lower($2::text)) > 0
+		ORDER BY created_at DESC, uuid DESC
+		LIMIT $3 OFFSET $4`
+
+	var rows []Order
+	if err := r.db.SelectContext(ctx, &rows, query, filter.UserUUID, filter.Name, filter.Limit, filter.Offset); err != nil {
+		return nil, fmt.Errorf("%s: %w", fn, err)
+	}
+
+	orders := make([]*orderDomain.Order, 0, len(rows))
+	for i := range rows {
+		order, err := OrderDBToDomain(&rows[i])
+		if err != nil {
+			return nil, fmt.Errorf("%s: decode order: %w", fn, err)
+		}
+		orders = append(orders, order)
+	}
+	return orders, nil
 }
 
 func (r *OrderRepository) UpdateComponents(ctx context.Context, order orderDomain.Order) error {

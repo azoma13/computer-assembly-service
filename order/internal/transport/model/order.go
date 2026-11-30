@@ -1,6 +1,8 @@
 package model
 
 import (
+	"time"
+
 	"github.com/azoma13/computer-assembly-service/shared/money"
 	"github.com/azoma13/computer-assembly-service/shared/response"
 )
@@ -16,8 +18,22 @@ const (
 )
 
 type (
+	OrderSearchItem struct {
+		UUID       string       `json:"uuid"`
+		Name       string       `json:"name"`
+		TotalPrice money.Amount `json:"total_price" swaggertype:"number"`
+		Status     OrderStatus  `json:"status"`
+		CreatedAt  time.Time    `json:"created_at"`
+	}
+
+	OrderSearchResponse struct {
+		Orders  []OrderSearchItem `json:"orders"`
+		HasMore bool              `json:"has_more"`
+	}
+
 	ByIDOrderResponse struct {
 		UUID       string       `json:"uuid"`
+		Name       string       `json:"name"`
 		UserUUID   string       `json:"user_uuid"`
 		TotalPrice money.Amount `json:"total_price" swaggertype:"number"`
 		Status     OrderStatus  `json:"status"`
@@ -27,6 +43,7 @@ type (
 	}
 
 	CreateOrderRequest struct {
+		Name           string   `json:"name" validate:"required" maxLength:"120" example:"Рабочая сборка"`
 		UserUUID       string   `json:"user_uuid"  validate:"required"`
 		ComponentUUIDs []string `json:"component_uuids" validate:"required"`
 	}
